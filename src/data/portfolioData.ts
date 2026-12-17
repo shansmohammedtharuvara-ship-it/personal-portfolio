@@ -12,6 +12,11 @@ export interface ProjectItem {
   repoUrl?: string;
 }
 
+export interface ProofLink {
+  label: string;
+  url: string;
+}
+
 export interface CampusItem {
   id: string;
   title: string;
@@ -20,6 +25,7 @@ export interface CampusItem {
   location: string;
   description: string;
   meta: string[];
+  proofLinks?: ProofLink[];
 }
 
 export interface AchievementItem {
@@ -30,6 +36,15 @@ export interface AchievementItem {
   result: string;
   category: 'Track' | 'Marathon';
   meta: string;
+  proofLinks?: ProofLink[];
+}
+
+export interface VerifiedPostItem {
+  id: string;
+  category: 'Hackathon' | 'Football' | 'Basketball & Volleyball' | 'Badminton & Table Tennis' | 'Marathon';
+  title: string;
+  author: string;
+  url: string;
 }
 
 export interface SkillItem {
@@ -66,8 +81,53 @@ export const PROFILE = {
   githubUrl: 'https://github.com/shansmohammedtharuvara-ship-it/personal-task-manger',
   instagramUrl: 'https://www.instagram.com/shans_mohammed/',
   instagramHandle: '@shans_mohammed',
-  heroPhotoSrc: '/assets/aistudio/image_ed55407d.png',
+  heroPhotoSrc: '/assets/aistudio/shans_suit_cutout.png',
 };
+
+export const LINKEDIN_PROOFS: VerifiedPostItem[] = [
+  {
+    id: 'proof-anavandi-karthik',
+    category: 'Hackathon',
+    title: 'Anavandi Hackathon 2026 — Teammate Feature',
+    author: 'Karthik Krishnan · LinkedIn',
+    url: 'https://www.linkedin.com/posts/karthik-krishnan-_do-dreams-come-trueeidk-maybe-yes-they-ugcPost-7517643136018341890-BeKE',
+  },
+  {
+    id: 'proof-anavandi-fayas',
+    category: 'Hackathon',
+    title: 'Anavandi Hackathon — Unforgettable Journey',
+    author: 'Fayas Ismael (Teammate) · LinkedIn',
+    url: 'https://www.linkedin.com/posts/fayasismael_an-unforgettable-journey-at-anavandi-hackathon-ugcPost-7509296076147888128-HaID',
+  },
+  {
+    id: 'proof-godha-football',
+    category: 'Football',
+    title: 'GODHA 2026 — Football Diaries & University Contribution',
+    author: 'Shans Mohammed · LinkedIn',
+    url: 'https://www.linkedin.com/posts/shans-mohammed-tharuvara-617b2539a_godha2026-footballdiaries-annualsportsandgames-activity-7523475382709157888-4yuf',
+  },
+  {
+    id: 'proof-godha-vb-bb',
+    category: 'Basketball & Volleyball',
+    title: 'GODHA 2026 — Basketball & Volleyball Championship',
+    author: 'JAIN University Kochi · LinkedIn',
+    url: 'https://www.linkedin.com/posts/jain-university-kochi_godha2026-basketballandvolleyball-annualsportsandgames-ugcPost-7523999246476509185-BcIR',
+  },
+  {
+    id: 'proof-godha-badminton-tt',
+    category: 'Badminton & Table Tennis',
+    title: 'GODHA 2026 — Badminton & Table Tennis',
+    author: 'JAIN University Kochi · LinkedIn',
+    url: 'https://www.linkedin.com/posts/jain-university-kochi_godha2026-badmintonchampionship-annualsportsandgames-ugcPost-7516451724178444288-6ncx',
+  },
+  {
+    id: 'proof-nss-marathon',
+    category: 'Marathon',
+    title: 'Gandhi Jayanti Marathon 2026 — JAIN NSS Kochi',
+    author: 'JAIN University Kochi · LinkedIn',
+    url: 'https://www.linkedin.com/posts/jain-university-kochi_jainkochi-jainnss-gandhijayanti2026-ugcPost-7512758434262327296-655S',
+  },
+];
 
 export const MARQUEE_ITEMS = [
   'BUILD',
@@ -80,102 +140,72 @@ export const MARQUEE_ITEMS = [
   'ATHLETICS',
 ];
 
-export const PROJECTS: ProjectItem[] = [
-  {
-    number: '01',
-    id: 'personal-task-manager',
-    title: 'Personal Task Manager',
-    category: 'Web Apps',
-    summary:
-      'A personal task manager web app built to plan, track, and finish daily tasks with speed and zero clutter.',
-    details:
-      'Designed around crisp daily execution rather than bloated project boards. Helps organize priorities, track active tasks, and build consistent shipping momentum.',
-    techStack: ['Web', 'JavaScript', 'GitHub'],
-    year: '2026',
-    location: 'Kochi, Kerala',
-    highlights: [
-      'Clean task creation, tracking, and daily completion flow',
-      'Built for fast keyboard-friendly browser execution',
-      'Open-source repository hosted on GitHub',
-    ],
-    repoUrl: 'https://github.com/shansmohammedtharuvara-ship-it/personal-task-manger',
-  },
-  {
-    number: '02',
-    id: 'anavandi-hackathon-project',
-    title: 'Anavandi Hackathon Project',
-    category: 'Hackathons',
-    summary:
-      'Public Transport, Water & Coast, and Public Welfare solution built in 24 hours from Kochi to Munnar.',
-    details:
-      'Built during the 24-hour Anavandi Hackathon 2026 organized by JAIN School of Future Tech, focusing on practical civic innovation for a better Kerala.',
-    techStack: ['Public Transport', 'Water & Coast', 'Public Welfare'],
-    year: 'Sept 2026',
-    location: 'Kochi to Munnar',
-    highlights: [
-      '24-hour rapid prototyping sprint across Kochi and Munnar',
-      'Focused on real-world Kerala public welfare challenges',
-      'Presented live to faculty and hackathon jury',
-    ],
-  },
-  {
-    number: '03',
-    id: 'ai-builder-projects',
-    title: 'AI Builder Projects',
-    category: 'AI Experiments',
-    summary:
-      'AI tools, prompt systems, and workflow automation experiments built rapidly and shared in public.',
-    details:
-      'Continuous hands-on exploration with generative AI interfaces, structured prompt workflows, and lightweight developer productivity tools.',
-    techStack: ['AI Tools', 'Prompts', 'Automation'],
-    year: '2026',
-    location: 'JSOFT Kochi',
-    highlights: [
-      'Rapid prompt engineering and structured AI workflows',
-      'Lightweight web utilities shipped directly from ideas',
-      'Built in public with iterative feedback loops',
-    ],
-  },
-];
-
 export const CAMPUS_LIFE: CampusItem[] = [
   {
     id: 'anavandi-2026',
     title: 'ANAVANDI HACKATHON 2026',
     organization: 'JAIN School of Future Tech',
-    date: '23–24 September 2026',
+    date: '23–24 SEPT 2026',
     location: 'Kochi to Munnar',
     description:
-      '24-hour hackathon by JAIN School of Future Tech. Participated in the Public Transport / Water & Coast / Public Welfare track with Certificate of Participation.',
-    meta: ['24-Hour Sprint', 'Public Welfare Track', 'Certificate of Participation'],
+      '24-hour hackathon by JAIN School of Future Tech. Public Transport / Water & Coast / Public Welfare track.',
+    meta: ['24-Hour Sprint', 'Certificate of Participation'],
+    proofLinks: [
+      {
+        label: 'Proof 1',
+        url: 'https://www.linkedin.com/posts/karthik-krishnan-_do-dreams-come-trueeidk-maybe-yes-they-ugcPost-7517643136018341890-BeKE',
+      },
+      {
+        label: 'Proof 2',
+        url: 'https://www.linkedin.com/posts/fayasismael_an-unforgettable-journey-at-anavandi-hackathon-ugcPost-7509296076147888128-HaID',
+      },
+    ],
   },
   {
-    id: 'godha-2026',
-    title: 'JAIN UNIVERSITY KOCHI — GODHA 2026',
-    organization: 'Annual Sports and Games',
+    id: 'godha-football-2026',
+    title: 'GODHA 2026 — FOOTBALL',
+    organization: 'JAIN University Kochi Annual Sports',
     date: '2026',
-    location: 'Kochi Campus',
-    description:
-      'Competed across multiple team and court disciplines at JAIN University Kochi Annual Sports and Games.',
-    meta: ['Football', 'Basketball & Volleyball', 'Badminton'],
+    location: 'Kochi',
+    description: 'University football representation and matchday squad contributions.',
+    meta: ['Football Diaries'],
+    proofLinks: [
+      {
+        label: 'LinkedIn Post',
+        url: 'https://www.linkedin.com/posts/shans-mohammed-tharuvara-617b2539a_godha2026-footballdiaries-annualsportsandgames-activity-7523475382709157888-4yuf',
+      },
+    ],
   },
   {
-    id: 'nss-gandhi-jayanti-2026',
-    title: 'NSS — GANDHI JAYANTI 2026',
-    organization: 'JAIN NSS, Kochi',
-    date: 'October 2026',
-    location: 'Kochi, Kerala',
-    description:
-      'Participated in the Gandhi Jayanti Marathon 2026 alongside JAIN National Service Scheme (NSS) volunteers in Kochi.',
-    meta: ['Marathon Run', 'JAIN NSS', 'Community Spirit'],
+    id: 'godha-court-2026',
+    title: 'GODHA 2026 — BASKETBALL & VOLLEYBALL',
+    organization: 'JAIN University Kochi Annual Sports',
+    date: '2026',
+    location: 'Kochi',
+    description: 'Multi-sport squad participation across basketball and volleyball.',
+    meta: ['Basketball & Volleyball'],
+    proofLinks: [
+      {
+        label: 'LinkedIn Post',
+        url: 'https://www.linkedin.com/posts/jain-university-kochi_godha2026-basketballandvolleyball-annualsportsandgames-ugcPost-7523999246476509185-BcIR',
+      },
+    ],
   },
-];
-
-export const ATHLETIC_STATS = [
-  { label: 'Middle Distance', value: '1500M' },
-  { label: 'Endurance Track', value: '3000M' },
-  { label: 'Fast Track', value: '800M' },
-  { label: 'Road Endurance', value: 'Marathon Runner' },
+  {
+    id: 'godha-racket-2026',
+    title: 'GODHA 2026 — BADMINTON & TABLE TENNIS',
+    organization: 'JAIN University Kochi Annual Sports',
+    date: '2026',
+    location: 'Kochi',
+    description: 'Racquet sports competition across badminton and table tennis events.',
+    meta: ['Badminton & Table Tennis'],
+    proofLinks: [
+      {
+        label: 'LinkedIn Post',
+        url: 'https://www.linkedin.com/posts/jain-university-kochi_godha2026-badmintonchampionship-annualsportsandgames-ugcPost-7516451724178444288-6ncx',
+      },
+    ],
+  },
 ];
 
 export const ACHIEVEMENTS: AchievementItem[] = [
@@ -223,51 +253,12 @@ export const ACHIEVEMENTS: AchievementItem[] = [
     result: 'Finisher / Participant',
     category: 'Marathon',
     meta: 'JAIN University Kochi · NSS',
-  },
-];
-
-export const SKILLS: SkillItem[] = [
-  {
-    index: '01',
-    title: 'Web Development',
-    description:
-      'Responsive interfaces, clean front-end architecture, and fast browser applications built with modern JavaScript and TypeScript.',
-    focus: 'Frontend · UI Engineering',
-  },
-  {
-    index: '02',
-    title: 'AI Tools & Prompts',
-    description:
-      'Designing practical AI workflows, structured prompt pipelines, and rapid model-assisted utilities that solve everyday problems.',
-    focus: 'Applied AI · Workflows',
-  },
-  {
-    index: '03',
-    title: 'Task & Productivity Apps',
-    description:
-      'Focused personal software built around speed, clear daily priorities, and friction-free execution.',
-    focus: 'Execution · Personal Tools',
-  },
-  {
-    index: '04',
-    title: 'Hackathon Prototyping',
-    description:
-      'Taking raw concepts from problem statement to working live prototype inside intense 24-hour build windows.',
-    focus: '24h Sprints · Rapid Shipping',
-  },
-  {
-    index: '05',
-    title: 'Public Welfare Tech',
-    description:
-      'Applying software thinking to civic mobility, coastal sustainability, and community-centered initiatives across Kerala.',
-    focus: 'Civic Impact · Kerala',
-  },
-  {
-    index: '06',
-    title: 'Teamwork & Leadership',
-    description:
-      'Forged across competitive athletics, university sports squads, NSS drives, and collaborative engineering sprints.',
-    focus: 'Athletics · Collaboration',
+    proofLinks: [
+      {
+        label: 'NSS Post',
+        url: 'https://www.linkedin.com/posts/jain-university-kochi_jainkochi-jainnss-gandhijayanti2026-ugcPost-7512758434262327296-655S',
+      },
+    ],
   },
 ];
 
@@ -281,7 +272,7 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
     category: 'Highlights',
     src: '/assets/aistudio/image_ed55407d.png',
     isGrayscale: true,
-    objectPositionClass: 'object-[60%_65%]',
+    objectPositionClass: 'object-[72%_54%]',
     aspectClass: 'md:col-span-5 aspect-[4/5] md:aspect-auto md:h-[460px]',
     featured: true,
   },
@@ -320,6 +311,90 @@ export const GALLERY_PHOTOS: GalleryPhoto[] = [
     objectPositionClass: 'object-[50%_20%]',
     aspectClass: 'md:col-span-5 aspect-[4/5] md:aspect-auto md:h-[440px]',
     featured: true,
+  },
+  {
+    id: 'stadium-night-goal',
+    title: 'Floodlight Stadium Goalpost',
+    caption: 'Malappuram jersey under stadium floodlights in front of the goal net at night.',
+    location: 'Kochi Stadium',
+    year: '2026',
+    category: 'Sports',
+    src: '/assets/aistudio/image_37d05dd5.png',
+    objectPositionClass: 'object-[50%_45%]',
+    aspectClass: 'md:col-span-4 aspect-[4/5] md:aspect-auto md:h-[380px]',
+    featured: false,
+  },
+  {
+    id: 'stadium-wide-pitch',
+    title: 'Center Pitch — Kochi Stadium',
+    caption: 'Wide view across the stadium pitch during football sessions.',
+    location: 'JLN Stadium, Kochi',
+    year: '2026',
+    category: 'Sports',
+    src: '/assets/aistudio/image_4b0a2c13.png',
+    objectPositionClass: 'object-[50%_55%]',
+    aspectClass: 'md:col-span-4 aspect-[4/5] md:aspect-auto md:h-[380px]',
+    featured: false,
+  },
+  {
+    id: 'turf-football-night',
+    title: 'Night Turf Football',
+    caption: 'Match-ready on the turf pitch with boots in hand.',
+    location: 'Kerala Turf',
+    year: '2026',
+    category: 'Sports',
+    src: '/assets/aistudio/image_5f3af38a.png',
+    objectPositionClass: 'object-[50%_40%]',
+    aspectClass: 'md:col-span-4 aspect-[4/5] md:aspect-auto md:h-[380px]',
+    featured: false,
+  },
+  {
+    id: 'badminton-court',
+    title: 'Indoor Badminton Session',
+    caption: 'On the indoor court competing across badminton and racquet events for GODHA 2026.',
+    location: 'Kochi Indoor Court',
+    year: '2026',
+    category: 'Sports',
+    src: '/assets/aistudio/image_9162dbe0.png',
+    objectPositionClass: 'object-[50%_30%]',
+    aspectClass: 'md:col-span-4 aspect-[4/5] md:aspect-auto md:h-[380px]',
+    featured: false,
+  },
+  {
+    id: 'basketball-night-23',
+    title: 'Night Court Basketball',
+    caption: 'Outdoor basketball under court lights in jersey #23.',
+    location: 'Campus Court',
+    year: '2026',
+    category: 'Sports',
+    src: '/assets/aistudio/image_88a6a992.png',
+    objectPositionClass: 'object-[50%_35%]',
+    aspectClass: 'md:col-span-4 aspect-[4/5] md:aspect-auto md:h-[380px]',
+    featured: false,
+  },
+  {
+    id: 'basketball-shooting',
+    title: 'Courtyard Jump Shot Practice',
+    caption: 'Putting up shots in the campus courtyard.',
+    location: 'Campus Courtyard',
+    year: '2026',
+    category: 'Sports',
+    src: '/assets/aistudio/image_d489ee46.png',
+    objectPositionClass: 'object-[50%_45%]',
+    aspectClass: 'md:col-span-4 aspect-[4/5] md:aspect-auto md:h-[380px]',
+    featured: false,
+  },
+  {
+    id: 'football-freestyle-golden',
+    title: 'Golden Hour Ball Work',
+    caption: 'Solo ball control and footwork training in golden hour light.',
+    location: 'Kerala',
+    year: '2026',
+    category: 'Sports',
+    src: '/assets/aistudio/image_4aa99e48.png',
+    objectPositionClass: 'object-[50%_45%]',
+    aspectClass: 'md:col-span-4 aspect-[4/5] md:aspect-auto md:h-[380px]',
+    featured: false,
   },
   {
     id: 'volleyball-court',

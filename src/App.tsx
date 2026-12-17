@@ -1,3 +1,4 @@
+import { AgentsOverlay } from './components/AgentsOverlay';
 import { CampusAndAthleticsSection } from './components/CampusAndAthleticsSection';
 import { ContactFooter } from './components/ContactFooter';
 import { GallerySection } from './components/GallerySection';
@@ -7,7 +8,8 @@ import { ProjectsSection } from './components/ProjectsSection';
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-[#0A0A0A] text-white">
+    <div className="min-h-screen bg-[#080808] text-white">
+      <AgentsOverlay />
       <Navbar />
       <main>
         <HeroSection />

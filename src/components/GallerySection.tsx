@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Expand, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { GALLERY_PHOTOS } from '../data/portfolioData';
+import { WordBuilder } from './CreationEffects';
 import { Reveal } from './Reveal';
 
 type GalleryFilter = 'Featured' | 'All' | 'Hackathon' | 'Sports';
@@ -41,18 +42,22 @@ export function GallerySection() {
   const activePhoto = activeIndex !== null ? visiblePhotos[activeIndex] ?? null : null;
 
   return (
-    <section id="gallery" className="border-b border-white/10 py-20 lg:py-28">
+    <section id="gallery" className="border-b border-white/10 bg-[#080808] py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <Reveal>
-          <div className="flex flex-col justify-between gap-6 border-b border-white/10 pb-8 md:flex-row md:items-end">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#FF5C00]">
-                Visual Archive
-              </p>
-              <h2 className="mt-2 font-display text-5xl font-extrabold uppercase tracking-tight text-white sm:text-6xl [text-wrap:balance]">
-                TRACK, STAGE &amp; <span className="text-[#FF5C00]">MOMENTS</span>
-              </h2>
-            </div>
+        <div className="flex flex-col justify-between gap-6 border-b border-white/10 pb-8 md:flex-row md:items-end">
+          <div data-agent-target="gallery-heading">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#FF5C00]">
+              VISUAL ARCHIVE
+            </p>
+            <WordBuilder
+              as="h2"
+              wordDelayMs={85}
+              agentLabel="Shader"
+              agentColor="#FBBF24"
+              className="mt-2 font-display text-5xl font-extrabold uppercase tracking-tight text-white sm:text-6xl"
+              lines={[{ text: 'TRACK, STAGE & MOMENTS' }]}
+            />
+          </div>
 
             <div
               role="tablist"
@@ -66,7 +71,7 @@ export function GallerySection() {
                     ? 'Featured (4)'
                     : tab === 'All'
                       ? `All (${GALLERY_PHOTOS.length})`
-                      : tab;
+                      : `${tab} (${GALLERY_PHOTOS.filter((p) => p.category === tab).length})`;
                 return (
                   <button
                     key={tab}
@@ -89,7 +94,6 @@ export function GallerySection() {
               })}
             </div>
           </div>
-        </Reveal>
 
         <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-12">
           {visiblePhotos.map((photo, idx) => {
