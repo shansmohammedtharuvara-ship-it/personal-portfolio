@@ -18,12 +18,12 @@
   }
 
   body {
-    overflow-x: hidden;
+    overflow-x: clip;
     background-color: #060606;
   }
 }
 
-/* Smooth infinite marquee */
+/* Smooth slow marquee matching video 00:21 */
 @keyframes marquee-scroll {
   0% {
     transform: translate3d(0, 0, 0);
@@ -36,7 +36,7 @@
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 28s linear infinite;
+  animation: marquee-scroll 36s linear infinite;
   will-change: transform;
 }
 
@@ -48,7 +48,7 @@
 @keyframes fade-up-enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 16px, 0);
+    transform: translate3d(0, 14px, 0);
   }
   to {
     opacity: 1;
@@ -57,34 +57,34 @@
 }
 
 .animate-fade-up {
-  animation: fade-up-enter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fade-up-enter 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Crisp blinking caret while an agent is actively typing */
 @keyframes agent-caret-blink {
-  0%, 48% {
+  0%, 50% {
     opacity: 1;
   }
-  50%, 100% {
-    opacity: 0.2;
+  51%, 100% {
+    opacity: 0.15;
   }
 }
 
 .animate-agent-caret {
-  animation: agent-caret-blink 0.65s steps(1) infinite;
+  animation: agent-caret-blink 0.75s steps(1) infinite;
 }
 
-/* Smooth horizontal line sweep highlight for bullet/row construction */
+/* Calm, readable horizontal scan sweep matching normal scroll tempo */
 @keyframes line-scan-sweep {
   0% {
     transform: scaleX(0);
     transform-origin: left center;
-    opacity: 0.9;
+    opacity: 0.85;
   }
-  65% {
+  60% {
     transform: scaleX(1);
     transform-origin: left center;
-    opacity: 0.55;
+    opacity: 0.48;
   }
   100% {
     transform: scaleX(1);
@@ -94,7 +94,7 @@
 }
 
 .animate-line-scan {
-  animation: line-scan-sweep 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: line-scan-sweep 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

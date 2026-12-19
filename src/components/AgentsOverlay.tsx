@@ -1,4 +1,4 @@
-import { RotateCcw } from 'lucide-react';
+import { Pause, Play, RotateCcw } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import {
   AGENT_ROSTER,
@@ -26,16 +26,28 @@ export function AgentsOverlay() {
   const {
     enabled,
     toggleEnabled,
+    autoScroll,
+    toggleAutoScroll,
     replay,
     activeStage,
-    scrollProgress,
     runId,
     bootPhase,
   } = useAgentTimeline();
 
   const nodeRefs = useRef<(HTMLDivElement | null)[]>([]);
   const pillRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
   const stateRef = useRef<AgentState[]>([]);
+  const lastRunIdRef = useRef(runId);
+
+  // Direct DOM scroll progress bar — zero React re-renders while scrolling
+  useEffect(() => {
+    return agentBus.subscribeScrollProgress((progress) => {
+      if (progressBarRef.current) {
+        progressBarRef.current.style.transform = `scaleX(${progress.toFixed(4)})`;
+      }
+    });
+  }, []);
 
   useEffect(() => {
     if (!enabled) return;
@@ -47,7 +59,6 @@ export function AgentsOverlay() {
     // Initialize or gracefully re-gather on replay
     if (stateRef.current.length === 0) {
       stateRef.current = AGENT_ROSTER.map((meta, idx) => {
-        // Start scattered near center like frame 00:00 of the video
         const angle = (idx / AGENT_ROSTER.length) * Math.PI * 2;
         const spreadX = isMobile ? w * 0.34 : w * 0.28;
         const spreadY = isMobile ? h * 0.25 : h * 0.24;
@@ -67,7 +78,8 @@ export function AgentsOverlay() {
           phaseOffset: idx * 0.72,
         };
       });
-    } else if (bootPhase === 'gather') {
+    } else if (lastRunIdRef.current !== runId) {
+      lastRunIdRef.current = runId;
       stateRef.current.forEach((st, idx) => {
         const angle = (idx / AGENT_ROSTER.length) * Math.PI * 2;
         st.tx = w * 0.5 + Math.cos(angle) * (w * (isMobile ? 0.3 : 0.26));
@@ -96,18 +108,24 @@ export function AgentsOverlay() {
       const st = stateRef.current[meta.index];
       if (!st) return;
 
+      const now = performance.now();
+      // Keep each agent locked politely to its current task until finished (no chaotic zigzagging)
+      if (st.busy && st.ownerToken && st.ownerToken !== payload.ownerToken && now < st.releaseAt) {
+        return;
+      }
+
       const clamped = clampTarget(payload.x, payload.y);
       st.tx = clamped.x;
       st.ty = clamped.y;
       st.busy = payload.active;
       st.ownerToken = payload.ownerToken;
-      st.releaseAt = performance.now() + 1800;
+      st.releaseAt = now + 1150;
 
       const pill = pillRefs.current[meta.index];
       if (pill) {
         pill.style.transform = payload.active ? 'scale(1.06)' : 'scale(1)';
         pill.style.boxShadow = payload.active
-          ? `0 0 0 1px rgba(255,255,255,0.5), 0 6px 18px rgba(0,0,0,0.65)`
+          ? '0 0 0 1px rgba(255,255,255,0.5), 0 6px 18px rgba(0,0,0,0.65)'
           : '0 4px 12px rgba(0,0,0,0.55)';
       }
     });
@@ -143,18 +161,18 @@ export function AgentsOverlay() {
           st.ownerToken = null;
         }
 
-        // When idle (not actively typing/drawing), glide politely to assigned margin home slot
+        // Gentle margin glide when idle — calm, unhurried, mannered
         if (!st.busy) {
-          const driftX = Math.sin(now * 0.001 + st.phaseOffset) * (compact ? 6 : 14);
-          const driftY = Math.cos(now * 0.00085 + st.phaseOffset) * (compact ? 5 : 11);
+          const driftX = Math.sin(now * 0.00055 + st.phaseOffset) * (compact ? 6 : 16);
+          const driftY = Math.cos(now * 0.00048 + st.phaseOffset) * (compact ? 5 : 12);
           const target = clampTarget(meta.homeX * vw + driftX, meta.homeY * vh + driftY);
           st.tx = target.x;
           st.ty = target.y;
         }
 
-        // Critically-damped smooth spring glide — mannered, zero erratic shaking
-        const stiffness = st.busy ? 0.22 : 0.055;
-        const damping = st.busy ? 0.62 : 0.78;
+        // Responsive, locked cursor motion synced to the timeline (zero lag behind typing edge)
+        const stiffness = st.busy ? 0.145 : 0.042;
+        const damping = st.busy ? 0.72 : 0.82;
         st.vx = (st.vx + (st.tx - st.x) * stiffness) * damping;
         st.vy = (st.vy + (st.ty - st.y) * stiffness) * damping;
         st.x += st.vx;
@@ -163,7 +181,7 @@ export function AgentsOverlay() {
         const el = nodeRefs.current[i];
         if (el) {
           el.style.transform = `translate3d(${st.x.toFixed(1)}px, ${st.y.toFixed(1)}px, 0)`;
-          el.style.opacity = st.busy ? '1' : compact ? '0.6' : '0.88';
+          el.style.opacity = st.busy ? '1' : compact ? '0.56' : '0.86';
         }
       }
 
@@ -177,7 +195,7 @@ export function AgentsOverlay() {
       unsubTask();
       unsubRelease();
     };
-  }, [enabled, runId, bootPhase]);
+  }, [enabled, runId]);
 
   const stageIdx = Math.max(
     0,
@@ -206,7 +224,7 @@ export function AgentsOverlay() {
               ref={(el) => {
                 nodeRefs.current[idx] = el;
               }}
-              className="fixed top-0 left-0 transition-opacity duration-300 will-change-transform"
+              className="fixed top-0 left-0 will-change-transform"
               style={{ opacity: 0.85 }}
             >
               <div className="flex items-start gap-0.5">
@@ -239,8 +257,14 @@ export function AgentsOverlay() {
       )}
 
       {/* Bottom Floating Agents Timeline Pill matching the video */}
-      <div className="pointer-events-none fixed right-0 bottom-3 left-0 z-50 flex justify-center px-3 sm:bottom-4 sm:px-4">
-        <div className="pointer-events-auto relative flex max-w-full flex-col overflow-hidden rounded-full border border-white/15 bg-[#0E0E0E]/92 shadow-[0_14px_38px_rgba(0,0,0,0.88)] backdrop-blur-md">
+      <div
+        data-agent-controls="true"
+        className="pointer-events-none fixed right-0 bottom-3 left-0 z-50 flex justify-center px-3 sm:bottom-4 sm:px-4"
+      >
+        <div
+          data-agent-controls="true"
+          className="pointer-events-auto relative flex max-w-full flex-col overflow-hidden rounded-full border border-white/15 bg-[#0E0E0E]/96 shadow-[0_14px_38px_rgba(0,0,0,0.88)]"
+        >
           <div className="flex items-center gap-2 px-3 py-1.5 sm:gap-3 sm:px-4">
             {/* Live Indicator */}
             <div className="flex items-center gap-1.5 font-mono text-[9px] font-semibold tracking-wider text-zinc-200 sm:gap-2 sm:text-[11px] whitespace-nowrap shrink-0">
@@ -282,6 +306,30 @@ export function AgentsOverlay() {
               {TIMELINE_STAGES[stageIdx]?.label ?? 'HERO'}
             </span>
 
+            {/* Auto-Scroll Timeline Button */}
+            <button
+              type="button"
+              onClick={toggleAutoScroll}
+              aria-pressed={autoScroll}
+              title={
+                autoScroll
+                  ? 'Pause automatic timeline scroll'
+                  : 'Auto-scroll through the portfolio with the 12 live agents'
+              }
+              className={`inline-flex h-7 items-center gap-1 rounded-full border px-2 font-mono text-[9px] font-bold uppercase tracking-wider transition-colors sm:px-2.5 sm:text-[10px] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5500] ${
+                autoScroll
+                  ? 'border-[#FF5500] bg-[#FF5500]/18 text-[#FF5500]'
+                  : 'border-white/15 bg-white/5 text-zinc-200 hover:border-[#FF5500] hover:text-[#FF5500]'
+              }`}
+            >
+              {autoScroll ? (
+                <Pause className="h-3 w-3" />
+              ) : (
+                <Play className="h-3 w-3" />
+              )}
+              <span>{autoScroll ? 'PAUSE' : 'AUTO'}</span>
+            </button>
+
             {/* Replay Full Build Timeline */}
             <button
               type="button"
@@ -310,8 +358,9 @@ export function AgentsOverlay() {
           {/* Synchronized hairline orange timeline progress bar */}
           <div aria-hidden="true" className="h-[2px] w-full bg-white/10">
             <div
-              style={{ transform: `scaleX(${scrollProgress.toFixed(4)})` }}
-              className="h-full w-full origin-left bg-[#FF5500] transition-transform duration-75 will-change-transform"
+              ref={progressBarRef}
+              style={{ transform: 'scaleX(0)' }}
+              className="h-full w-full origin-left bg-[#FF5500] will-change-transform"
             />
           </div>
         </div>

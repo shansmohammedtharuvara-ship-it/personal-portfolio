@@ -76,10 +76,15 @@ export interface AgentTaskPayload {
 
 type TaskListener = (payload: AgentTaskPayload) => void;
 type ReleaseListener = (agentId: AgentId, ownerToken: string) => void;
+type ScrollListener = (progress: number) => void;
+type RevealCheckListener = () => void;
 
 class AgentCommandBus {
   private taskListeners = new Set<TaskListener>();
   private releaseListeners = new Set<ReleaseListener>();
+  private scrollListeners = new Set<ScrollListener>();
+  private revealCheckListeners = new Set<RevealCheckListener>();
+  private lastScrollProgress = 0;
 
   subscribeTask(fn: TaskListener) {
     this.taskListeners.add(fn);
@@ -95,6 +100,21 @@ class AgentCommandBus {
     };
   }
 
+  subscribeScrollProgress(fn: ScrollListener) {
+    this.scrollListeners.add(fn);
+    fn(this.lastScrollProgress);
+    return () => {
+      this.scrollListeners.delete(fn);
+    };
+  }
+
+  subscribeRevealCheck(fn: RevealCheckListener) {
+    this.revealCheckListeners.add(fn);
+    return () => {
+      this.revealCheckListeners.delete(fn);
+    };
+  }
+
   dispatchTask(payload: AgentTaskPayload) {
     for (const fn of this.taskListeners) {
       fn(payload);
@@ -104,6 +124,19 @@ class AgentCommandBus {
   releaseAgent(agentId: AgentId, ownerToken: string) {
     for (const fn of this.releaseListeners) {
       fn(agentId, ownerToken);
+    }
+  }
+
+  emitScrollProgress(progress: number) {
+    this.lastScrollProgress = progress;
+    for (const fn of this.scrollListeners) {
+      fn(progress);
+    }
+  }
+
+  emitRevealCheck() {
+    for (const fn of this.revealCheckListeners) {
+      fn();
     }
   }
 }
@@ -129,10 +162,12 @@ interface AgentTimelineContextValue {
   enabled: boolean;
   setEnabled: (val: boolean) => void;
   toggleEnabled: () => void;
+  autoScroll: boolean;
+  toggleAutoScroll: () => void;
+  stopAutoScroll: () => void;
   runId: number;
   replay: () => void;
   activeStage: string;
-  scrollProgress: number;
   bootPhase: 'gather' | 'build' | 'ready';
 }
 
@@ -143,15 +178,16 @@ export function AgentTimelineProvider({ children }: { children: ReactNode }) {
     if (typeof window === 'undefined') return true;
     return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   });
+  const [autoScroll, setAutoScroll] = useState(false);
+  const [autoScrollDelayMs, setAutoScrollDelayMs] = useState(0);
   const [runId, setRunId] = useState(0);
   const [activeStage, setActiveStage] = useState('top');
-  const [scrollProgress, setScrollProgress] = useState(0);
   const [bootPhase, setBootPhase] = useState<'gather' | 'build' | 'ready'>(() => {
     if (typeof window === 'undefined') return 'ready';
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'ready' : 'gather';
   });
 
-  // Boot choreography matching video 00:00 -> 00:01 -> 00:02
+  // Fast, crisp boot choreography so the page is visible immediately (< 0.3s gather)
   useEffect(() => {
     if (!enabled) {
       setBootPhase('ready');
@@ -159,34 +195,47 @@ export function AgentTimelineProvider({ children }: { children: ReactNode }) {
     }
 
     setBootPhase('gather');
-    const t1 = window.setTimeout(() => setBootPhase('build'), 340);
-    const t2 = window.setTimeout(() => setBootPhase('ready'), 2100);
+    const t1 = window.setTimeout(() => setBootPhase('build'), 220);
+    const t2 = window.setTimeout(() => setBootPhase('ready'), 2600);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
   }, [runId, enabled]);
 
-  // Smooth scroll progress + active timeline stage tracking
+  // Zero-rerender scroll tracking: progress updates DOM directly via agentBus; activeStage only triggers when section changes
   useEffect(() => {
     let ticking = false;
+    let settleCheckTimer: number | undefined;
+    let cachedDocHeight = 0;
+    let cachedOffsets: { id: string; top: number }[] = [];
+
+    const measureLayout = () => {
+      cachedDocHeight =
+        document.documentElement.scrollHeight - window.innerHeight;
+      cachedOffsets = TIMELINE_STAGES.map((stage) => {
+        const el = document.getElementById(stage.id);
+        return { id: stage.id, top: el ? el.offsetTop : Infinity };
+      });
+    };
 
     const updateScroll = () => {
       const scrollTop = window.scrollY;
-      const docHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
-      const progress = docHeight > 0 ? Math.min(1, Math.max(0, scrollTop / docHeight)) : 0;
-      setScrollProgress(progress);
+      if (cachedDocHeight <= 0) measureLayout();
+      const progress =
+        cachedDocHeight > 0
+          ? Math.min(1, Math.max(0, scrollTop / cachedDocHeight))
+          : 0;
+      agentBus.emitScrollProgress(progress);
 
-      const probeY = scrollTop + window.innerHeight * 0.32;
+      const probeY = scrollTop + window.innerHeight * 0.35;
       let current = 'top';
-      for (const stage of TIMELINE_STAGES) {
-        const el = document.getElementById(stage.id);
-        if (el && el.offsetTop <= probeY) {
-          current = stage.id;
+      for (const item of cachedOffsets) {
+        if (item.top <= probeY) {
+          current = item.id;
         }
       }
-      setActiveStage(current);
+      setActiveStage((prev) => (prev === current ? prev : current));
       ticking = false;
     };
 
@@ -195,39 +244,230 @@ export function AgentTimelineProvider({ children }: { children: ReactNode }) {
         ticking = true;
         requestAnimationFrame(updateScroll);
       }
+      if (settleCheckTimer) window.clearTimeout(settleCheckTimer);
+      settleCheckTimer = window.setTimeout(() => {
+        agentBus.emitRevealCheck();
+      }, 90);
     };
 
-    updateScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
+    const onResize = () => {
+      measureLayout();
+      onScroll();
     };
+
+    measureLayout();
+    updateScroll();
+
+    const settleTimer = window.setTimeout(measureLayout, 600);
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => measureLayout())
+        : null;
+    if (resizeObserver) {
+      resizeObserver.observe(document.body);
+    }
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onResize, { passive: true });
+    return () => {
+      window.clearTimeout(settleTimer);
+      if (settleCheckTimer) window.clearTimeout(settleCheckTimer);
+      resizeObserver?.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
+
+  // Timeline-synced Auto-Scroll loop (bypasses CSS scroll-smooth & updates scrollingElement directly)
+  useEffect(() => {
+    if (!autoScroll) return;
+
+    const htmlEl = document.documentElement;
+    const prevBehavior = htmlEl.style.scrollBehavior;
+    htmlEl.style.scrollBehavior = 'auto';
+
+    let rafId = 0;
+    let startTimer: number | undefined;
+    let lastTime = 0;
+    let startedAt = performance.now();
+    const scroller = () => document.scrollingElement || document.documentElement;
+    let currentY = scroller().scrollTop;
+    let stopped = false;
+
+    const stopNow = () => {
+      if (stopped) return;
+      stopped = true;
+      setAutoScroll(false);
+    };
+
+    const onUserInterrupt = (e: Event) => {
+      // Ignore trailing events fired right as the user clicks/taps the AUTO button
+      if (performance.now() - startedAt < 280) return;
+      const target = e.target as HTMLElement | null;
+      if (target && target.closest('[data-agent-controls="true"]')) return;
+      stopNow();
+    };
+
+    const onKeyInterrupt = (e: KeyboardEvent) => {
+      if (
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowUp' ||
+        e.key === 'PageDown' ||
+        e.key === 'PageUp' ||
+        e.key === 'Home' ||
+        e.key === 'End' ||
+        e.key === ' '
+      ) {
+        stopNow();
+      }
+    };
+
+    const getMaxScroll = () => {
+      const el = scroller();
+      return Math.max(0, el.scrollHeight - window.innerHeight);
+    };
+
+    const step = (now: number) => {
+      if (stopped) return;
+      if (!lastTime) {
+        lastTime = now;
+        currentY = scroller().scrollTop;
+      }
+
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      const maxScroll = getMaxScroll();
+      if (maxScroll <= 0) {
+        stopNow();
+        return;
+      }
+
+      // Video-matched cinema pace (~135–165 px/s) so every agent finishes cleanly on arrival
+      const speedPxPerSec = Math.min(170, Math.max(125, window.innerHeight * 0.17));
+      currentY = Math.min(maxScroll, currentY + speedPxPerSec * dt);
+
+      const el = scroller();
+      el.scrollTop = currentY;
+      window.scrollTo(0, currentY);
+
+      if (currentY >= maxScroll - 1) {
+        agentBus.emitRevealCheck();
+        stopNow();
+        return;
+      }
+
+      rafId = requestAnimationFrame(step);
+    };
+
+    const begin = () => {
+      if (stopped) return;
+      currentY = scroller().scrollTop;
+      lastTime = 0;
+      rafId = requestAnimationFrame(step);
+    };
+
+    if (autoScrollDelayMs > 0) {
+      startTimer = window.setTimeout(begin, autoScrollDelayMs);
+    } else {
+      begin();
+    }
+
+    window.addEventListener('wheel', onUserInterrupt, { passive: true });
+    window.addEventListener('touchstart', onUserInterrupt, { passive: true });
+    window.addEventListener('keydown', onKeyInterrupt);
+
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(rafId);
+      if (startTimer) window.clearTimeout(startTimer);
+      htmlEl.style.scrollBehavior = prevBehavior;
+      window.removeEventListener('wheel', onUserInterrupt);
+      window.removeEventListener('touchstart', onUserInterrupt);
+      window.removeEventListener('keydown', onKeyInterrupt);
+    };
+  }, [autoScroll, autoScrollDelayMs]);
+
+  const stopAutoScroll = useCallback(() => {
+    setAutoScroll(false);
+    setAutoScrollDelayMs(0);
   }, []);
 
   const toggleEnabled = useCallback(() => {
-    setEnabled((prev) => !prev);
+    setEnabled((prev) => {
+      const next = !prev;
+      if (!next) {
+        setAutoScroll(false);
+        setAutoScrollDelayMs(0);
+      }
+      return next;
+    });
   }, []);
 
   const replay = useCallback(() => {
+    setAutoScroll(false);
+    setAutoScrollDelayMs(0);
     setEnabled(true);
-    window.scrollTo({ top: 0, behavior: 'auto' });
+    const htmlEl = document.documentElement;
+    const prevBehavior = htmlEl.style.scrollBehavior;
+    htmlEl.style.scrollBehavior = 'auto';
+    (document.scrollingElement || document.documentElement).scrollTop = 0;
+    window.scrollTo(0, 0);
+    htmlEl.style.scrollBehavior = prevBehavior;
     setRunId((r) => r + 1);
   }, []);
+
+  const toggleAutoScroll = useCallback(() => {
+    if (autoScroll) {
+      setAutoScroll(false);
+      setAutoScrollDelayMs(0);
+      return;
+    }
+
+    setEnabled(true);
+    const el = document.scrollingElement || document.documentElement;
+    const maxScroll = Math.max(0, el.scrollHeight - window.innerHeight);
+
+    // If user is already at/near the bottom, jump cleanly to the top and replay from Hero
+    if (maxScroll > 0 && el.scrollTop >= maxScroll * 0.92) {
+      const prevBehavior = document.documentElement.style.scrollBehavior;
+      document.documentElement.style.scrollBehavior = 'auto';
+      el.scrollTop = 0;
+      window.scrollTo(0, 0);
+      document.documentElement.style.scrollBehavior = prevBehavior;
+      setRunId((r) => r + 1);
+      setAutoScrollDelayMs(650);
+    } else {
+      setAutoScrollDelayMs(0);
+    }
+
+    setAutoScroll(true);
+  }, [autoScroll]);
 
   const value = useMemo<AgentTimelineContextValue>(
     () => ({
       enabled,
       setEnabled,
       toggleEnabled,
+      autoScroll,
+      toggleAutoScroll,
+      stopAutoScroll,
       runId,
       replay,
       activeStage,
-      scrollProgress,
       bootPhase,
     }),
-    [enabled, toggleEnabled, runId, replay, activeStage, scrollProgress, bootPhase]
+    [
+      enabled,
+      toggleEnabled,
+      autoScroll,
+      toggleAutoScroll,
+      stopAutoScroll,
+      runId,
+      replay,
+      activeStage,
+      bootPhase,
+    ]
   );
 
   return (

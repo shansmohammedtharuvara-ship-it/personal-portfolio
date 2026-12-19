@@ -64,7 +64,8 @@ export function CampusAndAthleticsSection() {
 
               <WordBuilder
                 as="h2"
-                wordDelayMs={105}
+                mode="char"
+                wordDelayMs={36}
                 agentId="typeset"
                 className="mt-2 font-display text-[clamp(3rem,10vw,4.8rem)] uppercase leading-[0.88] tracking-[-0.015em] text-white"
                 lines={[
@@ -76,8 +77,9 @@ export function CampusAndAthleticsSection() {
               <div className="mt-4">
                 <WordBuilder
                   as="p"
-                  startDelayMs={280}
-                  wordDelayMs={120}
+                  mode="char"
+                  startDelayMs={180}
+                  wordDelayMs={52}
                   agentId="metrics"
                   className="font-display text-[clamp(3.75rem,14vw,6.25rem)] leading-none text-[#FF5500] tabular-nums"
                   lines={[{ text: '3000M.' }]}
@@ -87,8 +89,9 @@ export function CampusAndAthleticsSection() {
               <div className="mt-4">
                 <WordBuilder
                   as="p"
-                  startDelayMs={420}
-                  wordDelayMs={28}
+                  mode="word"
+                  startDelayMs={280}
+                  wordDelayMs={32}
                   agentId="copy"
                   showCaret={false}
                   className="max-w-sm text-[13px] leading-relaxed text-zinc-400 sm:text-sm"
@@ -107,7 +110,7 @@ export function CampusAndAthleticsSection() {
                 {TRACK_RECORDS.map((row, idx) => (
                   <LineSweep
                     key={row.id}
-                    delayMs={idx * 75}
+                    delayMs={idx * 55}
                     agentId={idx % 2 === 0 ? 'speed' : 'metrics'}
                   >
                     <div className="group flex flex-col justify-between gap-2 py-4 transition-colors hover:bg-white/[0.02] sm:flex-row sm:items-center sm:px-2">
@@ -156,7 +159,8 @@ export function CampusAndAthleticsSection() {
                 </p>
                 <WordBuilder
                   as="h3"
-                  wordDelayMs={80}
+                  mode="char"
+                  wordDelayMs={28}
                   agentId="audit"
                   className="mt-1.5 font-display text-[clamp(1.75rem,5vw,2.6rem)] uppercase leading-tight tracking-tight text-white"
                   lines={[{ text: 'HACKATHON & SPORTS PROOF ON LINKEDIN' }]}
@@ -171,7 +175,7 @@ export function CampusAndAthleticsSection() {
               {LINKEDIN_PROOFS.map((post, idx) => (
                 <BlockBuilder
                   key={post.id}
-                  delayMs={(idx % 3) * 110}
+                  delayMs={(idx % 3) * 65}
                   agentId="audit"
                 >
                   <a
@@ -213,7 +217,8 @@ export function CampusAndAthleticsSection() {
             </p>
             <WordBuilder
               as="h2"
-              wordDelayMs={95}
+              mode="char"
+              wordDelayMs={36}
               agentId="typeset"
               className="mt-2 font-display text-[clamp(3rem,10vw,4.85rem)] uppercase leading-[0.88] tracking-[-0.015em] text-white"
               lines={[
@@ -227,8 +232,9 @@ export function CampusAndAthleticsSection() {
           <div className="mt-8 grid grid-cols-1 gap-6 border-b border-white/10 pb-12 text-[13px] leading-relaxed text-zinc-300 md:grid-cols-2 md:gap-10 sm:text-[15px]">
             <WordBuilder
               as="p"
-              startDelayMs={160}
-              wordDelayMs={24}
+              mode="word"
+              startDelayMs={120}
+              wordDelayMs={28}
               agentId="copy"
               showCaret={false}
               lines={[
@@ -239,8 +245,9 @@ export function CampusAndAthleticsSection() {
             />
             <WordBuilder
               as="p"
-              startDelayMs={280}
-              wordDelayMs={24}
+              mode="word"
+              startDelayMs={180}
+              wordDelayMs={28}
               agentId="tokens"
               showCaret={false}
               lines={[
@@ -254,7 +261,7 @@ export function CampusAndAthleticsSection() {
           {/* 3-Column Bottom Grid matching video 00:31–00:35 */}
           <div className="mt-12 grid grid-cols-1 gap-8 lg:grid-cols-12">
             {/* Column 1: Education & Capabilities Table — Stack agent */}
-            <BlockBuilder delayMs={60} agentId="stack" className="lg:col-span-5">
+            <BlockBuilder delayMs={40} agentId="stack" className="lg:col-span-5">
               <div className="h-full">
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#FF5500]">
                   EDUCATION &amp; CAPABILITIES
@@ -268,7 +275,7 @@ export function CampusAndAthleticsSection() {
 
                 <dl className="mt-6 divide-y divide-white/10 border-t border-b border-white/10">
                   {ABOUT_STACK_ROWS.map((row, rIdx) => (
-                    <LineSweep key={row.label} delayMs={rIdx * 65} agentId="stack">
+                    <LineSweep key={row.label} delayMs={rIdx * 55} agentId="stack">
                       <div className="grid grid-cols-12 gap-2 py-3 text-xs">
                         <dt className="col-span-4 font-mono font-bold uppercase tracking-wider text-zinc-500">
                           {row.label}
@@ -282,7 +289,7 @@ export function CampusAndAthleticsSection() {
             </BlockBuilder>
 
             {/* Column 2: Principles — Audit agent */}
-            <BlockBuilder delayMs={150} agentId="audit" className="lg:col-span-4">
+            <BlockBuilder delayMs={100} agentId="audit" className="lg:col-span-4">
               <div className="h-full">
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#FF5500]">
                   PRINCIPLES
@@ -291,7 +298,7 @@ export function CampusAndAthleticsSection() {
                 <ul className="mt-4 space-y-5">
                   {PRINCIPLES.map((p, pIdx) => (
                     <li key={p.title}>
-                      <LineSweep delayMs={pIdx * 85} agentId="audit">
+                      <LineSweep delayMs={pIdx * 65} agentId="audit">
                         <div className="flex items-start gap-3">
                           <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FF5500]/15 text-[#FF5500]">
                             <Check className="h-3.5 w-3.5" />
@@ -309,12 +316,13 @@ export function CampusAndAthleticsSection() {
             </BlockBuilder>
 
             {/* Column 3: Solid #FF5500 Orange Quote Card — Palette & Ship agents */}
-            <BlockBuilder delayMs={240} agentId="palette" className="lg:col-span-3">
+            <BlockBuilder delayMs={160} agentId="palette" className="lg:col-span-3">
               <div className="flex h-full flex-col justify-between bg-[#FF5500] p-7 text-black">
                 <WordBuilder
                   as="p"
-                  startDelayMs={260}
-                  wordDelayMs={55}
+                  mode="word"
+                  startDelayMs={200}
+                  wordDelayMs={42}
                   agentId="ship"
                   showCaret={false}
                   showFrame={false}

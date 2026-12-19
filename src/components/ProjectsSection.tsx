@@ -162,7 +162,8 @@ export function ProjectsSection() {
             </p>
             <WordBuilder
               as="h2"
-              wordDelayMs={110}
+              mode="char"
+              wordDelayMs={36}
               agentId="typeset"
               className="mt-2 font-display text-[clamp(3.25rem,11vw,5.75rem)] uppercase leading-[0.88] tracking-[-0.015em] text-white"
               lines={[{ text: 'WORK THAT' }, { text: 'SHIPS.' }]}
@@ -172,8 +173,9 @@ export function ProjectsSection() {
           <div className="flex flex-col justify-between gap-6 lg:col-span-6 lg:items-end">
             <WordBuilder
               as="p"
-              startDelayMs={180}
-              wordDelayMs={28}
+              mode="word"
+              startDelayMs={100}
+              wordDelayMs={34}
               agentId="copy"
               showCaret={false}
               className="max-w-md text-[13px] leading-relaxed text-zinc-400 sm:text-sm lg:text-right"
@@ -184,7 +186,7 @@ export function ProjectsSection() {
               ]}
             />
 
-            <BlockBuilder delayMs={260} agentId="metrics" className="w-full max-w-md">
+            <BlockBuilder delayMs={120} agentId="metrics" className="w-full max-w-md">
               <div className="grid w-full grid-cols-3 border border-white/12 bg-[#0E0E0E]">
                 <div className="border-r border-white/10 px-4 py-3">
                   <p className="font-display text-3xl text-white tabular-nums sm:text-4xl">
@@ -220,7 +222,7 @@ export function ProjectsSection() {
           {WORK_CARDS.map((card, idx) => (
             <BlockBuilder
               key={card.id}
-              delayMs={(idx % 2) * 140}
+              delayMs={(idx % 2) * 90}
               agentId={card.cardAgent}
             >
               <article className="group flex h-full flex-col justify-between border border-white/12 bg-[#0E0E0E] p-6 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1 hover:border-[#FF5500]/75 sm:p-8">
@@ -237,8 +239,9 @@ export function ProjectsSection() {
                   <div className="mt-4">
                     <WordBuilder
                       as="h3"
-                      startDelayMs={100 + (idx % 2) * 100}
-                      wordDelayMs={80}
+                      mode="char"
+                      startDelayMs={60 + (idx % 2) * 80}
+                      wordDelayMs={28}
                       agentId={card.titleAgent}
                       className="font-display text-[clamp(1.9rem,6vw,2.6rem)] uppercase leading-[0.95] tracking-tight text-white transition-colors group-hover:text-[#FF5500]"
                       lines={[{ text: card.title }]}
@@ -248,8 +251,9 @@ export function ProjectsSection() {
                   <div className="mt-2.5">
                     <WordBuilder
                       as="p"
-                      startDelayMs={240 + (idx % 2) * 100}
-                      wordDelayMs={24}
+                      mode="word"
+                      startDelayMs={160 + (idx % 2) * 80}
+                      wordDelayMs={32}
                       agentId={card.bulletAgent}
                       showCaret={false}
                       showFrame={false}
@@ -262,7 +266,7 @@ export function ProjectsSection() {
                     {card.bullets.map((b, bIdx) => (
                       <li key={b}>
                         <LineSweep
-                          delayMs={320 + bIdx * 130}
+                          delayMs={180 + bIdx * 80}
                           agentId={card.bulletAgent}
                         >
                           <div className="flex items-start gap-2.5">

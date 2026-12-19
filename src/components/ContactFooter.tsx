@@ -28,7 +28,8 @@ export function ContactFooter() {
 
             <WordBuilder
               as="h2"
-              wordDelayMs={105}
+              mode="char"
+              wordDelayMs={38}
               agentId="typeset"
               className="mt-2 font-display text-[clamp(3.25rem,11vw,5.6rem)] uppercase leading-[0.87] tracking-[-0.015em] text-white"
               lines={[
@@ -40,8 +41,9 @@ export function ContactFooter() {
             <div className="mt-5">
               <WordBuilder
                 as="p"
-                startDelayMs={240}
-                wordDelayMs={30}
+                mode="word"
+                startDelayMs={180}
+                wordDelayMs={34}
                 agentId="copy"
                 showCaret={false}
                 className="max-w-sm text-[13px] leading-relaxed text-zinc-400 sm:text-sm"
@@ -55,9 +57,9 @@ export function ContactFooter() {
           </div>
 
           {/* Middle: Clean Hairline Row Links swept by Tokens agent */}
-          <BlockBuilder delayMs={100} agentId="tokens" className="lg:col-span-4">
+          <BlockBuilder delayMs={60} agentId="tokens" className="lg:col-span-4">
             <div className="divide-y divide-white/10 border-t border-b border-white/10">
-              <LineSweep delayMs={120} agentId="tokens">
+              <LineSweep delayMs={60} agentId="tokens">
                 <div className="flex items-center justify-between gap-3 py-4">
                   <div className="min-w-0">
                     <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500">
@@ -86,7 +88,7 @@ export function ContactFooter() {
                 </div>
               </LineSweep>
 
-              <LineSweep delayMs={210} agentId="grid">
+              <LineSweep delayMs={130} agentId="grid">
                 <a
                   href={PROFILE.githubUrl}
                   target="_blank"
@@ -105,7 +107,7 @@ export function ContactFooter() {
                 </a>
               </LineSweep>
 
-              <LineSweep delayMs={300} agentId="audit">
+              <LineSweep delayMs={200} agentId="audit">
                 <a
                   href={PROFILE.linkedinUrl}
                   target="_blank"
@@ -124,7 +126,7 @@ export function ContactFooter() {
                 </a>
               </LineSweep>
 
-              <LineSweep delayMs={390} agentId="portrait">
+              <LineSweep delayMs={270} agentId="portrait">
                 <a
                   href={PROFILE.instagramUrl}
                   target="_blank"
@@ -150,8 +152,9 @@ export function ContactFooter() {
             <div className="inline-block lg:text-right">
               <WordBuilder
                 as="p"
-                startDelayMs={220}
-                wordDelayMs={105}
+                mode="char"
+                startDelayMs={160}
+                wordDelayMs={38}
                 agentId="ship"
                 className="font-display text-[clamp(3rem,10vw,4.5rem)] uppercase leading-[0.88] tracking-[-0.015em] text-white"
                 lines={[

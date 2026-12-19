@@ -11,6 +11,8 @@ interface WordBuilderProps {
   immediate?: boolean;
   startDelayMs?: number;
   wordDelayMs?: number;
+  /** 'char' types letter-by-letter like the video headlines; 'word' reveals word-by-word for body prose. */
+  mode?: 'char' | 'word';
   agentId?: AgentId;
   className?: string;
   as?: 'h1' | 'h2' | 'h3' | 'p' | 'div' | 'span';
@@ -22,7 +24,8 @@ export function WordBuilder({
   lines,
   immediate = false,
   startDelayMs = 0,
-  wordDelayMs = 60,
+  wordDelayMs = 95,
+  mode = 'word',
   agentId = 'copy',
   className = '',
   as: Tag = 'div',
@@ -34,35 +37,44 @@ export function WordBuilder({
   const ownerToken = useId();
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const wordRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const unitRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const snapDoneRef = useRef(false);
   const [started, setStarted] = useState(false);
   const [revealedCount, setRevealedCount] = useState(0);
   const [isBuilding, setIsBuilding] = useState(false);
 
-  const flatWords = useMemo(
-    () =>
-      lines.flatMap((line, lineIdx) =>
-        line.text
-          .trim()
-          .split(/\s+/)
-          .filter(Boolean)
-          .map((word) => ({ word, lineIdx, lineClass: line.className ?? '' }))
-      ),
-    [lines]
+  // Build tokenized lines for either 'char' or 'word' typing
+  const tokenizedLines = useMemo(() => {
+    return lines.map((line) => {
+      if (mode === 'char') {
+        return {
+          className: line.className ?? '',
+          tokens: Array.from(line.text),
+        };
+      }
+      return {
+        className: line.className ?? '',
+        tokens: line.text.trim().split(/\s+/).filter(Boolean),
+      };
+    });
+  }, [lines, mode]);
+
+  const totalUnits = useMemo(
+    () => tokenizedLines.reduce((sum, l) => sum + l.tokens.length, 0),
+    [tokenizedLines]
   );
 
-  const totalWords = flatWords.length;
-
-  // Reset when user hits Replay or disable animations immediately when paused
+  // Reset when user hits Replay or reveal immediately when agents are stopped
   useEffect(() => {
     if (!enabled) {
       setStarted(true);
-      setRevealedCount(totalWords);
+      setRevealedCount(totalUnits);
       setIsBuilding(false);
       agentBus.releaseAgent(agentId, ownerToken);
       return;
     }
 
+    snapDoneRef.current = false;
     setStarted(false);
     setRevealedCount(0);
     setIsBuilding(false);
@@ -79,28 +91,58 @@ export function WordBuilder({
     const node = containerRef.current;
     if (!node) return;
 
+    let done = false;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            startTimer = window.setTimeout(() => setStarted(true), startDelayMs);
+            done = true;
+            const r = entry.boundingClientRect;
+            // If user flicked rapidly straight past or onto this line, start immediately
+            const delay = r.top < 0 ? 0 : startDelayMs;
+            startTimer = window.setTimeout(() => setStarted(true), delay);
             observer.unobserve(entry.target);
           }
         }
       },
-      { threshold: 0.14, rootMargin: '0px 0px -16px 0px' }
+      { threshold: 0.01, rootMargin: '120px 0px 140px 0px' }
     );
 
     observer.observe(node);
+
+    const unsubReveal = agentBus.subscribeRevealCheck(() => {
+      if (done) return;
+      const r = node.getBoundingClientRect();
+      if (r.top < window.innerHeight * 1.05) {
+        done = true;
+        observer.unobserve(node);
+        if (r.bottom < 0) {
+          // Completely scrolled past: show full text instantly with zero lag
+          snapDoneRef.current = true;
+          setStarted(true);
+          setRevealedCount(totalUnits);
+        } else {
+          setStarted(true);
+        }
+      }
+    });
+
     return () => {
       observer.disconnect();
+      unsubReveal();
       if (startTimer) window.clearTimeout(startTimer);
     };
-  }, [enabled, immediate, startDelayMs, runId, totalWords, agentId, ownerToken]);
+  }, [enabled, immediate, startDelayMs, runId, totalUnits, agentId, ownerToken]);
 
-  // Step through words sequentially & guide the exact assigned agent cursor along each word!
+  // Step through characters/words & guide the assigned agent cursor smoothly along the typing edge
   useEffect(() => {
     if (!started || !enabled) return;
+
+    if (snapDoneRef.current) {
+      setRevealedCount(totalUnits);
+      setIsBuilding(false);
+      return;
+    }
 
     setIsBuilding(true);
     setRevealedCount(0);
@@ -108,35 +150,37 @@ export function WordBuilder({
     let current = 0;
     let doneTimer: number | undefined;
 
-    const dispatchWordPos = (wordIndex: number) => {
-      const wordEl = wordRefs.current[Math.max(0, wordIndex)];
-      if (!wordEl) return;
-      const r = wordEl.getBoundingClientRect();
-      // Only pull agents onto words currently inside the viewport
+    const dispatchUnitPos = (unitIndex: number) => {
+      const el = unitRefs.current[Math.max(0, unitIndex)];
+      if (!el) return;
+      const r = el.getBoundingClientRect();
       if (r.bottom < -40 || r.top > window.innerHeight + 40) return;
       agentBus.dispatchTask({
         agentId,
-        x: r.right + 4,
-        y: r.top + r.height * 0.48,
+        x: r.right + 5,
+        y: r.top + r.height * 0.5,
         active: true,
         ownerToken,
       });
     };
 
-    // First send the agent to the opening word immediately
-    requestAnimationFrame(() => dispatchWordPos(0));
+    // Bring agent smoothly to start of the box before typing begins
+    requestAnimationFrame(() => dispatchUnitPos(0));
 
     const interval = window.setInterval(() => {
       current += 1;
       setRevealedCount(current);
-      dispatchWordPos(current - 1);
+      // Throttle cursor DOM measurement on char mode so layout isn't forced every 40ms
+      if (mode === 'word' || current === 1 || current === totalUnits || current % 2 === 0) {
+        dispatchUnitPos(current - 1);
+      }
 
-      if (current >= totalWords) {
+      if (current >= totalUnits) {
         window.clearInterval(interval);
         doneTimer = window.setTimeout(() => {
           setIsBuilding(false);
           agentBus.releaseAgent(agentId, ownerToken);
-        }, 420);
+        }, 480);
       }
     }, wordDelayMs);
 
@@ -145,17 +189,17 @@ export function WordBuilder({
       if (doneTimer) window.clearTimeout(doneTimer);
       agentBus.releaseAgent(agentId, ownerToken);
     };
-  }, [started, enabled, totalWords, wordDelayMs, agentId, ownerToken]);
+  }, [started, enabled, totalUnits, wordDelayMs, mode, agentId, ownerToken]);
 
   let runningIdx = 0;
 
   return (
     <div ref={containerRef} className="relative inline-block max-w-full align-top">
-      {/* Crisp blueprint selection frame active only while this agent writes */}
+      {/* Crisp blueprint selection frame active while this agent draws/types */}
       {showFrame && enabled && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute -inset-x-1.5 -inset-y-1 z-20 border border-sky-400/50 transition-opacity duration-300 ${
+          className={`pointer-events-none absolute -inset-x-1.5 -inset-y-1 z-20 border border-sky-400/45 transition-opacity duration-500 ${
             isBuilding ? 'opacity-100' : 'opacity-0'
           }`}
         >
@@ -173,11 +217,86 @@ export function WordBuilder({
       )}
 
       <Tag className={className}>
-        {lines.map((line, lineIdx) => {
-          const lineWords = line.text.trim().split(/\s+/).filter(Boolean);
+        {tokenizedLines.map((line, lineIdx) => {
+          if (mode === 'char') {
+            // Group characters into words so mobile wrapping breaks cleanly between words
+            const segments: { chars: string[]; isSpace: boolean }[] = [];
+            for (const ch of line.tokens) {
+              const isSpace = ch === ' ';
+              const last = segments[segments.length - 1];
+              if (!last || last.isSpace !== isSpace) {
+                segments.push({ chars: [ch], isSpace });
+              } else {
+                last.chars.push(ch);
+              }
+            }
+
+            return (
+              <span key={lineIdx} className={`block ${line.className}`}>
+                {segments.map((seg, segIdx) => {
+                  if (seg.isSpace) {
+                    const idx = runningIdx++;
+                    const isVisible = !enabled || idx < revealedCount;
+                    const isCaretHere =
+                      enabled && showCaret && isBuilding && idx === revealedCount - 1;
+                    return (
+                      <span
+                        key={`${lineIdx}-s-${segIdx}`}
+                        ref={(el) => {
+                          unitRefs.current[idx] = el;
+                        }}
+                        className={`inline transition-opacity duration-150 ${
+                          isVisible ? 'opacity-100' : 'opacity-0'
+                        }`}
+                      >
+                        {' '}
+                        {isCaretHere && (
+                          <span
+                            aria-hidden="true"
+                            className="animate-agent-caret ml-[1px] inline-block h-[0.78em] w-[2px] translate-y-[0.06em] bg-[#FF5500] align-baseline sm:w-[3px]"
+                          />
+                        )}
+                      </span>
+                    );
+                  }
+
+                  return (
+                    <span key={`${lineIdx}-w-${segIdx}`} className="inline-block whitespace-nowrap">
+                      {seg.chars.map((ch, cIdx) => {
+                        const idx = runningIdx++;
+                        const isVisible = !enabled || idx < revealedCount;
+                        const isCaretHere =
+                          enabled && showCaret && isBuilding && idx === revealedCount - 1;
+                        return (
+                          <span
+                            key={`${lineIdx}-${segIdx}-${cIdx}`}
+                            ref={(el) => {
+                              unitRefs.current[idx] = el;
+                            }}
+                            className={`inline transition-opacity duration-150 ${
+                              isVisible ? 'opacity-100' : 'opacity-0'
+                            }`}
+                          >
+                            {ch}
+                            {isCaretHere && (
+                              <span
+                                aria-hidden="true"
+                                className="animate-agent-caret ml-[1px] inline-block h-[0.78em] w-[2px] translate-y-[0.06em] bg-[#FF5500] align-baseline sm:w-[3px]"
+                              />
+                            )}
+                          </span>
+                        );
+                      })}
+                    </span>
+                  );
+                })}
+              </span>
+            );
+          }
+
           return (
-            <span key={lineIdx} className={`block ${line.className ?? ''}`}>
-              {lineWords.map((word, wIdx) => {
+            <span key={lineIdx} className={`block ${line.className}`}>
+              {line.tokens.map((tok, tIdx) => {
                 const idx = runningIdx++;
                 const isVisible = !enabled || idx < revealedCount;
                 const isCaretHere =
@@ -185,24 +304,22 @@ export function WordBuilder({
 
                 return (
                   <span
-                    key={`${lineIdx}-${wIdx}`}
+                    key={`${lineIdx}-${tIdx}`}
                     ref={(el) => {
-                      wordRefs.current[idx] = el;
+                      unitRefs.current[idx] = el;
                     }}
-                    className={`inline-block transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] ${
-                      isVisible
-                        ? 'opacity-100 translate-y-0'
-                        : 'opacity-0 translate-y-1.5'
+                    className={`inline transition-opacity duration-150 ${
+                      isVisible ? 'opacity-100' : 'opacity-0'
                     }`}
                   >
-                    {word}
+                    {tok}
                     {isCaretHere && (
                       <span
                         aria-hidden="true"
-                        className="animate-agent-caret ml-[2px] inline-block h-[0.78em] w-[2px] translate-y-[0.06em] bg-[#FF5500] align-baseline sm:w-[3px]"
+                        className="animate-agent-caret ml-[1px] inline-block h-[0.78em] w-[2px] translate-y-[0.06em] bg-[#FF5500] align-baseline sm:w-[3px]"
                       />
                     )}
-                    {wIdx < lineWords.length - 1 ? '\u00A0' : ''}
+                    {tIdx < line.tokens.length - 1 ? '\u00A0' : ''}
                   </span>
                 );
               })}
@@ -261,8 +378,8 @@ export function BlockBuilder({
           if (r.bottom > -20 && r.top < window.innerHeight + 20) {
             agentBus.dispatchTask({
               agentId,
-              x: r.right - 22,
-              y: r.top + 14,
+              x: r.right - 26,
+              y: r.top + 16,
               active: true,
               ownerToken,
             });
@@ -271,7 +388,7 @@ export function BlockBuilder({
         endTimer = window.setTimeout(() => {
           setWiring(false);
           agentBus.releaseAgent(agentId, ownerToken);
-        }, 820);
+        }, 900);
       }, delayMs);
     };
 
@@ -287,21 +404,38 @@ export function BlockBuilder({
     const node = ref.current;
     if (!node) return;
 
+    let done = false;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
+            done = true;
             triggerBuild();
             observer.unobserve(entry.target);
           }
         }
       },
-      { threshold: 0.1, rootMargin: '0px 0px -16px 0px' }
+      { threshold: 0.01, rootMargin: '120px 0px 160px 0px' }
     );
 
     observer.observe(node);
+
+    const unsubReveal = agentBus.subscribeRevealCheck(() => {
+      if (done) return;
+      const r = node.getBoundingClientRect();
+      if (r.top < window.innerHeight * 1.1) {
+        done = true;
+        observer.unobserve(node);
+        setVisible(true);
+        if (r.bottom >= 0) {
+          triggerBuild();
+        }
+      }
+    });
+
     return () => {
       observer.disconnect();
+      unsubReveal();
       if (startTimer) window.clearTimeout(startTimer);
       if (endTimer) window.clearTimeout(endTimer);
       agentBus.releaseAgent(agentId, ownerToken);
@@ -310,11 +444,10 @@ export function BlockBuilder({
 
   return (
     <div ref={ref} className={`relative ${className}`}>
-      {/* Crisp blueprint border while agent assembles card/block */}
       {enabled && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute -inset-[3px] z-20 border border-sky-400/50 transition-opacity duration-300 ${
+          className={`pointer-events-none absolute -inset-[3px] z-20 border border-sky-400/45 transition-opacity duration-500 ${
             wiring ? 'opacity-100' : 'opacity-0'
           }`}
         >
@@ -332,10 +465,10 @@ export function BlockBuilder({
       )}
 
       <div
-        className={`h-full transition-[opacity,transform] duration-450 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] ${
+        className={`h-full transition-[opacity,transform] duration-350 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-[transform,opacity] ${
           !enabled || visible
             ? 'opacity-100 translate-y-0 scale-100'
-            : 'opacity-0 translate-y-3 scale-[0.988]'
+            : 'opacity-0 translate-y-3 scale-[0.99]'
         }`}
       >
         {children}
@@ -352,7 +485,7 @@ interface LineSweepProps {
 }
 
 /**
- * Mimics the video's horizontal scan/highlight sweep as agents write bullet points and timeline rows.
+ * Calm horizontal scan sweep across bullets and track rows as agents construct each row.
  */
 export function LineSweep({
   children,
@@ -383,10 +516,12 @@ export function LineSweep({
     const node = ref.current;
     if (!node) return;
 
+    let done = false;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
+            done = true;
             t1 = window.setTimeout(() => {
               setShown(true);
               setScanning(true);
@@ -394,7 +529,7 @@ export function LineSweep({
               if (r.bottom > -20 && r.top < window.innerHeight + 20) {
                 agentBus.dispatchTask({
                   agentId,
-                  x: r.left + Math.min(r.width * 0.72, 280),
+                  x: r.left + Math.min(r.width * 0.72, 290),
                   y: r.top + r.height * 0.5,
                   active: true,
                   ownerToken,
@@ -403,18 +538,30 @@ export function LineSweep({
               t2 = window.setTimeout(() => {
                 setScanning(false);
                 agentBus.releaseAgent(agentId, ownerToken);
-              }, 560);
+              }, 700);
             }, delayMs);
             observer.unobserve(entry.target);
           }
         }
       },
-      { threshold: 0.1, rootMargin: '0px 0px -10px 0px' }
+      { threshold: 0.01, rootMargin: '120px 0px 140px 0px' }
     );
 
     observer.observe(node);
+
+    const unsubReveal = agentBus.subscribeRevealCheck(() => {
+      if (done) return;
+      const r = node.getBoundingClientRect();
+      if (r.top < window.innerHeight * 1.08) {
+        done = true;
+        observer.unobserve(node);
+        setShown(true);
+      }
+    });
+
     return () => {
       observer.disconnect();
+      unsubReveal();
       if (t1) window.clearTimeout(t1);
       if (t2) window.clearTimeout(t2);
       agentBus.releaseAgent(agentId, ownerToken);

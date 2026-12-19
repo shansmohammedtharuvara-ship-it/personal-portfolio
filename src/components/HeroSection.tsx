@@ -41,39 +41,45 @@ export function HeroSection() {
               <WordBuilder
                 as="p"
                 immediate
-                startDelayMs={360}
-                wordDelayMs={95}
+                mode="char"
+                startDelayMs={200}
+                wordDelayMs={38}
                 agentId="copy"
                 lines={[
                   {
                     text: "Hello, I'm",
-                    className: 'text-sm font-medium tracking-wide text-zinc-200 sm:text-base',
+                    className: 'font-sans text-sm font-medium tracking-[0.01em] text-zinc-200 sm:text-base',
                   },
                 ]}
               />
 
-              <div className="mt-0.5">
+              <div className="mt-1">
                 <WordBuilder
                   as="h1"
                   immediate
-                  startDelayMs={520}
-                  wordDelayMs={135}
+                  mode="char"
+                  startDelayMs={380}
+                  wordDelayMs={52}
                   agentId="typeset"
-                  className="font-display text-[clamp(3.3rem,14vw,5.75rem)] uppercase leading-[0.88] tracking-[-0.015em] text-white"
+                  className="font-display text-[clamp(3.4rem,13.5vw,5.9rem)] uppercase leading-[0.86] tracking-[-0.015em] text-white"
                   lines={[{ text: 'SHANS' }, { text: 'MOHAMMED.' }]}
                 />
               </div>
             </div>
 
-            <div className="mt-3">
+            <div className="mt-2.5">
               <WordBuilder
                 as="p"
                 immediate
-                startDelayMs={840}
-                wordDelayMs={75}
+                mode="char"
+                startDelayMs={820}
+                wordDelayMs={24}
                 agentId="palette"
-                className="inline-block bg-[#FF5500]/16 px-2.5 py-1.5 font-display text-[clamp(1.15rem,4.6vw,1.7rem)] uppercase leading-none tracking-[0.015em] text-[#FF5500]"
-                lines={[{ text: 'ASPIRING SOFTWARE ENGINEER & AI BUILDER' }]}
+                className="font-display text-[clamp(1.35rem,5.1vw,1.95rem)] uppercase leading-[0.95] tracking-[0.01em] text-[#FF5500]"
+                lines={[
+                  { text: 'ASPIRING SOFTWARE' },
+                  { text: 'ENGINEER & AI BUILDER' },
+                ]}
               />
             </div>
 
@@ -81,11 +87,12 @@ export function HeroSection() {
               <WordBuilder
                 as="p"
                 immediate
-                startDelayMs={1160}
-                wordDelayMs={28}
+                mode="word"
+                startDelayMs={1150}
+                wordDelayMs={40}
                 agentId="copy"
                 showCaret={false}
-                className="max-w-md text-[13px] leading-relaxed text-zinc-300 sm:text-[15px]"
+                className="max-w-sm text-[13px] leading-relaxed text-zinc-300 sm:text-[14.5px]"
                 lines={[
                   {
                     text: 'Student at JAIN University Kochi (JSOFT). I build AI tools, web apps and task managers that actually ship — and compete in long-distance running.',
@@ -96,22 +103,22 @@ export function HeroSection() {
 
             <BlockBuilder
               immediate
-              delayMs={1540}
+              delayMs={1350}
               agentId="ship"
-              className="mt-7 inline-block"
+              className="mt-6 inline-block"
             >
               <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                 <a
                   href="#work"
-                  className="inline-flex min-h-[44px] items-center gap-2.5 bg-[#FF5500] px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-black transition-all duration-150 hover:bg-[#FF6E26] active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-6 sm:text-xs"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-[3px] bg-[#FF5500] px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-white transition-all duration-150 hover:bg-[#FF6E26] active:scale-[0.98] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-6 sm:text-xs"
                 >
                   <span>VIEW WORK</span>
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-3.5 w-3.5" />
                 </a>
 
                 <a
                   href="#contact"
-                  className="inline-flex min-h-[44px] items-center gap-2 border border-white/20 bg-[#060606]/80 px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.16em] text-white transition-colors duration-150 hover:border-[#FF5500] hover:text-[#FF5500] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5500] sm:text-xs"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-[3px] border border-white/18 bg-[#060606]/80 px-5 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-zinc-200 transition-colors duration-150 hover:border-[#FF5500] hover:text-[#FF5500] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5500] sm:text-xs"
                 >
                   <span>LET&apos;S TALK</span>
                 </a>
@@ -135,21 +142,22 @@ export function HeroSection() {
           <div className="order-1 flex justify-center self-end lg:order-2 lg:col-span-5">
             <BlockBuilder
               immediate
-              delayMs={640}
+              delayMs={240}
               agentId="portrait"
               className="w-full max-w-[460px]"
             >
               <div className="group relative flex w-full items-end justify-center pt-2 lg:pt-8">
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-10 inset-x-8 bottom-8 z-0 rounded-full bg-[radial-gradient(circle_at_50%_40%,rgba(255,255,255,0.16),rgba(255,85,0,0.18)_46%,transparent_72%)] blur-2xl"
+                  className="pointer-events-none absolute top-6 inset-x-4 bottom-6 z-0 rounded-full bg-[radial-gradient(circle_at_50%_40%,rgba(255,255,255,0.14),rgba(255,85,0,0.14)_42%,transparent_72%)]"
                 />
 
                 {!imgError ? (
                   <img
                     src={PROFILE.heroPhotoSrc}
                     alt="Shans Mohammed in tailored grey suit — monochrome cutout portrait"
-                    referrerPolicy="no-referrer"
+                    fetchPriority="high"
+                    decoding="async"
                     onError={() => setImgError(true)}
                     style={{
                       maskImage:
@@ -172,7 +180,7 @@ export function HeroSection() {
 
           {/* Far-Right Stacked Metrics Column — built by Metrics agent */}
           <div className="order-3 border-t border-white/10 pt-5 pb-10 lg:col-span-2 lg:border-t-0 lg:pt-0 lg:pb-16">
-            <BlockBuilder immediate delayMs={1320} agentId="metrics">
+            <BlockBuilder immediate delayMs={950} agentId="metrics">
               <div className="flex flex-row justify-between gap-4 lg:flex-col lg:items-end lg:gap-7 lg:text-right">
                 <div>
                   <p className="font-display text-4xl leading-none text-[#FF5500] tabular-nums sm:text-5xl">

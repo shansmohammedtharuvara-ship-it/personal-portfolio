@@ -50,7 +50,8 @@ export function GallerySection() {
             </p>
             <WordBuilder
               as="h2"
-              wordDelayMs={90}
+              mode="char"
+              wordDelayMs={34}
               agentId="portrait"
               className="mt-2 font-display text-[clamp(2.85rem,9vw,4.5rem)] uppercase leading-[0.9] tracking-[-0.015em] text-white"
               lines={[{ text: 'TRACK, STAGE & MOMENTS' }]}
@@ -104,7 +105,7 @@ export function GallerySection() {
             return (
               <BlockBuilder
                 key={photo.id}
-                delayMs={(idx % 3) * 90}
+                delayMs={(idx % 3) * 60}
                 agentId={idx % 2 === 0 ? 'portrait' : 'speed'}
                 className={gridSpanClass}
               >
@@ -113,7 +114,8 @@ export function GallerySection() {
                     <img
                       src={photo.src}
                       alt={photo.caption}
-                      referrerPolicy="no-referrer"
+                      loading="lazy"
+                      decoding="async"
                       onError={() =>
                         setFailedIds((prev) => ({ ...prev, [photo.id]: true }))
                       }

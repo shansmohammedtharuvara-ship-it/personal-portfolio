@@ -19,7 +19,7 @@ export function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-40 bg-[#060606]/82 backdrop-blur-md transition-[opacity,transform] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      className={`sticky top-0 z-40 border-b border-white/[0.06] bg-[#060606]/96 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
         headerShown ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-2'
       }`}
     >
