@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Barlow Condensed", sans-serif;
-  --font-sans: "Plus Jakarta Sans", sans-serif;
-  --font-mono: "JetBrains Mono", monospace;
-  --color-accent: #FF5C00;
+  --font-display: "Anton", Impact, sans-serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-accent: #FF5500;
+  --color-canvas: #060606;
+  --color-surface: #0E0E0E;
 }
 
 @layer base {
   html {
-    background-color: #0A0A0A;
+    background-color: #060606;
     color: #FFFFFF;
     font-family: var(--font-sans);
     scroll-behavior: smooth;
@@ -17,6 +19,7 @@
 
   body {
     overflow-x: hidden;
+    background-color: #060606;
   }
 }
 
@@ -33,7 +36,7 @@
 .animate-marquee {
   display: flex;
   width: max-content;
-  animation: marquee-scroll 26s linear infinite;
+  animation: marquee-scroll 28s linear infinite;
   will-change: transform;
 }
 
@@ -45,7 +48,7 @@
 @keyframes fade-up-enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 22px, 0);
+    transform: translate3d(0, 16px, 0);
   }
   to {
     opacity: 1;
@@ -54,26 +57,51 @@
 }
 
 .animate-fade-up {
-  animation: fade-up-enter 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fade-up-enter 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.animate-delay-100 {
-  animation-delay: 80ms;
+/* Crisp blinking caret while an agent is actively typing */
+@keyframes agent-caret-blink {
+  0%, 48% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0.2;
+  }
 }
 
-.animate-delay-200 {
-  animation-delay: 160ms;
+.animate-agent-caret {
+  animation: agent-caret-blink 0.65s steps(1) infinite;
 }
 
-.animate-delay-300 {
-  animation-delay: 240ms;
+/* Smooth horizontal line sweep highlight for bullet/row construction */
+@keyframes line-scan-sweep {
+  0% {
+    transform: scaleX(0);
+    transform-origin: left center;
+    opacity: 0.9;
+  }
+  65% {
+    transform: scaleX(1);
+    transform-origin: left center;
+    opacity: 0.55;
+  }
+  100% {
+    transform: scaleX(1);
+    transform-origin: right center;
+    opacity: 0;
+  }
+}
+
+.animate-line-scan {
+  animation: line-scan-sweep 0.58s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-marquee {
-    animation: none;
-  }
-  .animate-fade-up {
+  .animate-marquee,
+  .animate-fade-up,
+  .animate-agent-caret,
+  .animate-line-scan {
     animation: none;
     opacity: 1;
     transform: none;

@@ -5,19 +5,22 @@ import { GallerySection } from './components/GallerySection';
 import { HeroSection } from './components/HeroSection';
 import { Navbar } from './components/Navbar';
 import { ProjectsSection } from './components/ProjectsSection';
+import { AgentTimelineProvider } from './context/AgentTimelineContext';
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-[#080808] text-white">
-      <AgentsOverlay />
-      <Navbar />
-      <main>
-        <HeroSection />
-        <ProjectsSection />
-        <CampusAndAthleticsSection />
-        <GallerySection />
-      </main>
-      <ContactFooter />
-    </div>
+    <AgentTimelineProvider>
+      <div className="min-h-screen bg-[#060606] text-white">
+        <AgentsOverlay />
+        <Navbar />
+        <main>
+          <HeroSection />
+          <ProjectsSection />
+          <CampusAndAthleticsSection />
+          <GallerySection />
+        </main>
+        <ContactFooter />
+      </div>
+    </AgentTimelineProvider>
   );
 }

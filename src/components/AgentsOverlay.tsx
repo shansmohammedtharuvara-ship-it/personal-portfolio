@@ -1,289 +1,234 @@
-import { useEffect, useRef, useState } from 'react';
+import { RotateCcw } from 'lucide-react';
+import { useEffect, useRef } from 'react';
+import {
+  AGENT_ROSTER,
+  TIMELINE_STAGES,
+  agentBus,
+  useAgentTimeline,
+  type AgentId,
+} from '../context/AgentTimelineContext';
 
-interface AgentConfig {
-  id: number;
-  label: string;
-  bg: string;
-  text: string;
-}
-
-const AGENTS: AgentConfig[] = [
-  { id: 0, label: 'Layout', bg: '#FACC15', text: '#0A0A0A' },
-  { id: 1, label: 'Copy', bg: '#34D399', text: '#0A0A0A' },
-  { id: 2, label: 'Motion', bg: '#F472B6', text: '#0A0A0A' },
-  { id: 3, label: 'Grid', bg: '#60A5FA', text: '#0A0A0A' },
-  { id: 4, label: 'Tokens', bg: '#A78BFA', text: '#0A0A0A' },
-  { id: 5, label: 'Ship', bg: '#FF5C00', text: '#0A0A0A' },
-  { id: 6, label: 'Metrics', bg: '#2DD4BF', text: '#0A0A0A' },
-  { id: 7, label: 'Audit', bg: '#FB7185', text: '#0A0A0A' },
-  { id: 8, label: 'Shader', bg: '#FBBF24', text: '#0A0A0A' },
-  { id: 9, label: 'Stack', bg: '#38BDF8', text: '#0A0A0A' },
-  { id: 10, label: 'Speed', bg: '#4ADE80', text: '#0A0A0A' },
-  { id: 11, label: 'Polish', bg: '#C084FC', text: '#0A0A0A' },
-];
-
-interface AgentPhysics {
+interface AgentState {
+  id: AgentId;
   x: number;
   y: number;
   tx: number;
   ty: number;
-  speed: number;
-  waitUntil: number;
-}
-
-interface HighlightRect {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-  agentLabel: string;
-  agentColor: string;
+  vx: number;
+  vy: number;
+  busy: boolean;
+  ownerToken: string | null;
+  releaseAt: number;
+  phaseOffset: number;
 }
 
 export function AgentsOverlay() {
-  const [enabled, setEnabled] = useState(() => {
-    if (typeof window === 'undefined') return true;
-    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  });
+  const {
+    enabled,
+    toggleEnabled,
+    replay,
+    activeStage,
+    scrollProgress,
+    runId,
+    bootPhase,
+  } = useAgentTimeline();
 
-  const [highlightRect, setHighlightRect] = useState<HighlightRect | null>(null);
-  const agentNodeRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const physicsRef = useRef<AgentPhysics[]>([]);
+  const nodeRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const pillRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const stateRef = useRef<AgentState[]>([]);
 
   useEffect(() => {
-    if (!enabled) {
-      setHighlightRect(null);
-      return;
-    }
+    if (!enabled) return;
 
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const isMobile = w < 640;
 
-    // Initialize 12 agents spread smoothly across the viewport
-    if (physicsRef.current.length === 0) {
-      physicsRef.current = AGENTS.map((_, idx) => {
-        const angle = (idx / AGENTS.length) * Math.PI * 2;
-        const rx = w * 0.5 + Math.cos(angle) * (w * 0.32);
-        const ry = h * 0.5 + Math.sin(angle) * (h * 0.3);
+    // Initialize or gracefully re-gather on replay
+    if (stateRef.current.length === 0) {
+      stateRef.current = AGENT_ROSTER.map((meta, idx) => {
+        // Start scattered near center like frame 00:00 of the video
+        const angle = (idx / AGENT_ROSTER.length) * Math.PI * 2;
+        const spreadX = isMobile ? w * 0.34 : w * 0.28;
+        const spreadY = isMobile ? h * 0.25 : h * 0.24;
+        const cx = w * 0.5 + Math.cos(angle) * spreadX;
+        const cy = h * 0.45 + Math.sin(angle) * spreadY;
         return {
-          x: rx,
-          y: ry,
-          tx: Math.random() * (w - 140) + 40,
-          ty: Math.random() * (h - 140) + 60,
-          speed: 0.018 + (idx % 4) * 0.005,
-          waitUntil: performance.now() + idx * 140,
+          id: meta.id,
+          x: cx,
+          y: cy,
+          tx: cx,
+          ty: cy,
+          vx: 0,
+          vy: 0,
+          busy: false,
+          ownerToken: null,
+          releaseAt: 0,
+          phaseOffset: idx * 0.72,
         };
+      });
+    } else if (bootPhase === 'gather') {
+      stateRef.current.forEach((st, idx) => {
+        const angle = (idx / AGENT_ROSTER.length) * Math.PI * 2;
+        st.tx = w * 0.5 + Math.cos(angle) * (w * (isMobile ? 0.3 : 0.26));
+        st.ty = h * 0.46 + Math.sin(angle) * (h * 0.22);
+        st.busy = false;
+        st.ownerToken = null;
       });
     }
 
-    const pickTarget = (agentIdx: number): { tx: number; ty: number } => {
+    const clampTarget = (x: number, y: number) => {
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      const targets = Array.from(
-        document.querySelectorAll<HTMLElement>('[data-agent-target]')
-      ).filter((el) => {
-        const r = el.getBoundingClientRect();
-        return r.bottom > 40 && r.top < vh - 40 && r.width > 40;
-      });
-
-      if (targets.length > 0 && Math.random() < 0.72) {
-        const el = targets[(agentIdx + Math.floor(Math.random() * targets.length)) % targets.length];
-        const rect = el.getBoundingClientRect();
-        const padX = Math.min(rect.width * 0.8, Math.max(20, rect.width - 24));
-        const padY = Math.min(rect.height * 0.8, Math.max(16, rect.height - 20));
-        return {
-          tx: Math.max(24, Math.min(vw - 120, rect.left + Math.random() * padX)),
-          ty: Math.max(64, Math.min(vh - 96, rect.top + Math.random() * padY)),
-        };
-      }
-
+      const padLeft = 10;
+      const padRight = vw < 640 ? 74 : 108;
+      const padTop = 58;
+      const padBottom = 86;
       return {
-        tx: Math.max(24, Math.random() * (vw - 130)),
-        ty: Math.max(68, Math.random() * (vh - 110)),
+        x: Math.max(padLeft, Math.min(vw - padRight, x)),
+        y: Math.max(padTop, Math.min(vh - padBottom, y)),
       };
     };
 
-    let animId = 0;
-    let lastHighlightSwap = 0;
+    const unsubTask = agentBus.subscribeTask((payload) => {
+      const meta = AGENT_ROSTER.find((a) => a.id === payload.agentId);
+      if (!meta) return;
+      const st = stateRef.current[meta.index];
+      if (!st) return;
+
+      const clamped = clampTarget(payload.x, payload.y);
+      st.tx = clamped.x;
+      st.ty = clamped.y;
+      st.busy = payload.active;
+      st.ownerToken = payload.ownerToken;
+      st.releaseAt = performance.now() + 1800;
+
+      const pill = pillRefs.current[meta.index];
+      if (pill) {
+        pill.style.transform = payload.active ? 'scale(1.06)' : 'scale(1)';
+        pill.style.boxShadow = payload.active
+          ? `0 0 0 1px rgba(255,255,255,0.5), 0 6px 18px rgba(0,0,0,0.65)`
+          : '0 4px 12px rgba(0,0,0,0.55)';
+      }
+    });
+
+    const unsubRelease = agentBus.subscribeRelease((agentId, ownerToken) => {
+      const meta = AGENT_ROSTER.find((a) => a.id === agentId);
+      if (!meta) return;
+      const st = stateRef.current[meta.index];
+      if (!st || st.ownerToken !== ownerToken) return;
+
+      st.busy = false;
+      st.ownerToken = null;
+      const pill = pillRefs.current[meta.index];
+      if (pill) {
+        pill.style.transform = 'scale(1)';
+        pill.style.boxShadow = '0 4px 12px rgba(0,0,0,0.55)';
+      }
+    });
+
+    let rafId = 0;
 
     const tick = (now: number) => {
-      const agents = physicsRef.current;
-
-      for (let i = 0; i < agents.length; i++) {
-        const a = agents[i];
-        const dx = a.tx - a.x;
-        const dy = a.ty - a.y;
-        const dist = Math.hypot(dx, dy);
-
-        if (dist < 10) {
-          if (now > a.waitUntil) {
-            const next = pickTarget(i);
-            a.tx = next.tx;
-            a.ty = next.ty;
-            a.waitUntil = now + 700 + Math.random() * 1400;
-          }
-        } else {
-          a.x += dx * a.speed;
-          a.y += dy * a.speed;
-        }
-
-        const node = agentNodeRefs.current[i];
-        if (node) {
-          node.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0)`;
-        }
-      }
-
-      // Periodically show a crisp wireframe inspection box on a visible target like in the video
-      if (now - lastHighlightSwap > 2200) {
-        lastHighlightSwap = now;
-        const vh = window.innerHeight;
-        const visibleTargets = Array.from(
-          document.querySelectorAll<HTMLElement>('[data-agent-target]')
-        ).filter((el) => {
-          const r = el.getBoundingClientRect();
-          return r.top >= 64 && r.bottom <= vh - 56 && r.width > 80;
-        });
-
-        if (visibleTargets.length > 0) {
-          const picked =
-            visibleTargets[Math.floor(Math.random() * visibleTargets.length)];
-          const r = picked.getBoundingClientRect();
-          const agent = AGENTS[Math.floor(Math.random() * AGENTS.length)];
-          setHighlightRect({
-            left: r.left,
-            top: r.top,
-            width: r.width,
-            height: r.height,
-            agentLabel: agent.label,
-            agentColor: agent.bg,
-          });
-        } else {
-          setHighlightRect(null);
-        }
-      }
-
-      animId = requestAnimationFrame(tick);
-    };
-
-    animId = requestAnimationFrame(tick);
-
-    const handleBuildFocus = (ev: Event) => {
-      const detail = (ev as CustomEvent<{
-        left: number;
-        top: number;
-        width: number;
-        height: number;
-        label: string;
-      }>).detail;
-      if (!detail) return;
-
       const vw = window.innerWidth;
       const vh = window.innerHeight;
-      if (detail.top + detail.height < 0 || detail.top > vh) return;
+      const compact = vw < 640;
 
-      // Redirect 3 agents immediately toward the active text creation block
-      const baseIdx = Math.floor(Math.random() * AGENTS.length);
-      for (let k = 0; k < 3; k++) {
-        const a = physicsRef.current[(baseIdx + k * 4) % AGENTS.length];
-        if (!a) continue;
-        a.tx = Math.max(
-          24,
-          Math.min(vw - 120, detail.left + Math.random() * Math.max(40, detail.width))
-        );
-        a.ty = Math.max(
-          64,
-          Math.min(vh - 96, detail.top + Math.random() * Math.max(24, detail.height))
-        );
-        a.waitUntil = performance.now() + 900;
+      for (let i = 0; i < stateRef.current.length; i++) {
+        const st = stateRef.current[i];
+        const meta = AGENT_ROSTER[i];
+
+        if (st.busy && now > st.releaseAt) {
+          st.busy = false;
+          st.ownerToken = null;
+        }
+
+        // When idle (not actively typing/drawing), glide politely to assigned margin home slot
+        if (!st.busy) {
+          const driftX = Math.sin(now * 0.001 + st.phaseOffset) * (compact ? 6 : 14);
+          const driftY = Math.cos(now * 0.00085 + st.phaseOffset) * (compact ? 5 : 11);
+          const target = clampTarget(meta.homeX * vw + driftX, meta.homeY * vh + driftY);
+          st.tx = target.x;
+          st.ty = target.y;
+        }
+
+        // Critically-damped smooth spring glide — mannered, zero erratic shaking
+        const stiffness = st.busy ? 0.22 : 0.055;
+        const damping = st.busy ? 0.62 : 0.78;
+        st.vx = (st.vx + (st.tx - st.x) * stiffness) * damping;
+        st.vy = (st.vy + (st.ty - st.y) * stiffness) * damping;
+        st.x += st.vx;
+        st.y += st.vy;
+
+        const el = nodeRefs.current[i];
+        if (el) {
+          el.style.transform = `translate3d(${st.x.toFixed(1)}px, ${st.y.toFixed(1)}px, 0)`;
+          el.style.opacity = st.busy ? '1' : compact ? '0.6' : '0.88';
+        }
       }
 
-      const matchedAgent =
-        AGENTS.find((ag) => ag.label === detail.label) ?? AGENTS[0];
-      setHighlightRect({
-        left: detail.left,
-        top: detail.top,
-        width: detail.width,
-        height: detail.height,
-        agentLabel: matchedAgent.label,
-        agentColor: matchedAgent.bg,
-      });
+      rafId = requestAnimationFrame(tick);
     };
 
-    const handleScroll = () => {
-      setHighlightRect(null);
-    };
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('agent-build-focus', handleBuildFocus);
+    rafId = requestAnimationFrame(tick);
 
     return () => {
-      cancelAnimationFrame(animId);
-      window.removeEventListener('scroll', handleScroll);
-      window.removeEventListener('agent-build-focus', handleBuildFocus);
+      cancelAnimationFrame(rafId);
+      unsubTask();
+      unsubRelease();
     };
-  }, [enabled]);
+  }, [enabled, runId, bootPhase]);
+
+  const stageIdx = Math.max(
+    0,
+    TIMELINE_STAGES.findIndex((s) => s.id === activeStage)
+  );
 
   return (
     <>
-      {/* Dynamic Wireframe Inspection Overlay */}
-      {enabled && highlightRect && (
+      {/* Initial dark-stage fade during video-style 00:00 boot gather */}
+      {enabled && bootPhase === 'gather' && (
         <div
           aria-hidden="true"
-          style={{
-            transform: `translate3d(${highlightRect.left}px, ${highlightRect.top}px, 0)`,
-            width: `${highlightRect.width}px`,
-            height: `${highlightRect.height}px`,
-          }}
-          className="pointer-events-none fixed top-0 left-0 z-30 border border-sky-400/50 transition-opacity duration-300"
-        >
-          {/* Corner Handles */}
-          <span className="absolute -top-1 -left-1 h-2 w-2 border border-sky-400 bg-[#080808]" />
-          <span className="absolute -top-1 -right-1 h-2 w-2 border border-sky-400 bg-[#080808]" />
-          <span className="absolute -bottom-1 -left-1 h-2 w-2 border border-sky-400 bg-[#080808]" />
-          <span className="absolute -bottom-1 -right-1 h-2 w-2 border border-sky-400 bg-[#080808]" />
-
-          {/* Active Inspector Tag */}
-          <span
-            style={{ backgroundColor: highlightRect.agentColor }}
-            className="absolute -top-5 left-2 rounded-sm px-1.5 py-0.5 font-mono text-[10px] font-bold uppercase tracking-wider text-black"
-          >
-            {highlightRect.agentLabel}
-          </span>
-        </div>
+          className="pointer-events-none fixed inset-0 z-30 bg-[#060606]/85 transition-opacity duration-300"
+        />
       )}
 
-      {/* 12 Live Roaming Cursor Agents */}
+      {/* 12 Mannered Specialized Cursor Agents (works on desktop AND compact on phone) */}
       {enabled && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-40 hidden overflow-hidden sm:block"
+          className="pointer-events-none fixed inset-0 z-40 overflow-hidden"
         >
-          {AGENTS.map((agent, idx) => (
+          {AGENT_ROSTER.map((agent, idx) => (
             <div
               key={agent.id}
               ref={(el) => {
-                agentNodeRefs.current[idx] = el;
+                nodeRefs.current[idx] = el;
               }}
-              className="fixed top-0 left-0 will-change-transform"
+              className="fixed top-0 left-0 transition-opacity duration-300 will-change-transform"
+              style={{ opacity: 0.85 }}
             >
-              <div className="flex items-start gap-0.5 drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)]">
+              <div className="flex items-start gap-0.5">
                 <svg
-                  width="14"
-                  height="14"
                   viewBox="0 0 16 16"
                   fill="none"
-                  className="-mt-0.5 shrink-0"
+                  className="-mt-0.5 h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5 drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]"
                 >
                   <path
                     d="M2 1.5L13.5 7.2L8.2 9.1L6.1 14.2L2 1.5Z"
                     fill={agent.bg}
-                    stroke="#080808"
+                    stroke="#060606"
                     strokeWidth="1.2"
                     strokeLinejoin="round"
                   />
                 </svg>
                 <span
+                  ref={(el) => {
+                    pillRefs.current[idx] = el;
+                  }}
                   style={{ backgroundColor: agent.bg, color: agent.text }}
-                  className="mt-2 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold leading-none tracking-wide"
+                  className="mt-1.5 rounded-full px-1.5 py-[2px] font-mono text-[8px] font-bold leading-none tracking-wide transition-transform duration-150 sm:mt-2 sm:px-2 sm:py-0.5 sm:text-[10px]"
                 >
                   {agent.label}
                 </span>
@@ -293,31 +238,82 @@ export function AgentsOverlay() {
         </div>
       )}
 
-      {/* Bottom Floating Agents Control Bar matching screenshot */}
-      <div className="pointer-events-none fixed right-0 bottom-4 left-0 z-50 flex justify-center px-4">
-        <div className="pointer-events-auto flex items-center gap-3 rounded-full border border-white/15 bg-[#111111]/92 px-4 py-1.5 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.8)]">
-          <div className="flex items-center gap-2 font-mono text-[11px] font-semibold tracking-wider text-zinc-300">
-            <span
-              className={`h-2 w-2 rounded-full ${
-                enabled ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'
-              }`}
-            />
-            <span>
-              {enabled ? '12 AGENTS LIVE | AGENTS ON' : '12 AGENTS PAUSED | AGENTS OFF'}
+      {/* Bottom Floating Agents Timeline Pill matching the video */}
+      <div className="pointer-events-none fixed right-0 bottom-3 left-0 z-50 flex justify-center px-3 sm:bottom-4 sm:px-4">
+        <div className="pointer-events-auto relative flex max-w-full flex-col overflow-hidden rounded-full border border-white/15 bg-[#0E0E0E]/92 shadow-[0_14px_38px_rgba(0,0,0,0.88)] backdrop-blur-md">
+          <div className="flex items-center gap-2 px-3 py-1.5 sm:gap-3 sm:px-4">
+            {/* Live Indicator */}
+            <div className="flex items-center gap-1.5 font-mono text-[9px] font-semibold tracking-wider text-zinc-200 sm:gap-2 sm:text-[11px] whitespace-nowrap shrink-0">
+              <span
+                className={`h-1.5 w-1.5 rounded-full sm:h-2 sm:w-2 ${
+                  enabled ? 'bg-emerald-400 animate-pulse' : 'bg-zinc-500'
+                }`}
+              />
+              <span>
+                {enabled ? '12 AGENTS LIVE' : 'AGENTS PAUSED'}
+              </span>
+            </div>
+
+            {/* Active Timeline Stage Dots (desktop/tablet) */}
+            <div className="hidden items-center gap-1 border-l border-white/15 pl-3 md:flex">
+              {TIMELINE_STAGES.map((stage, i) => {
+                const isActive = stage.id === activeStage;
+                const isPast = i < stageIdx;
+                return (
+                  <a
+                    key={stage.id}
+                    href={stage.href}
+                    className={`rounded-full px-2 py-0.5 font-mono text-[9px] font-bold uppercase tracking-wider transition-colors whitespace-nowrap shrink-0 ${
+                      isActive
+                        ? 'bg-white/15 text-[#FF5500]'
+                        : isPast
+                          ? 'text-zinc-300 hover:text-white'
+                          : 'text-zinc-500 hover:text-zinc-300'
+                    }`}
+                  >
+                    {stage.label}
+                  </a>
+                );
+              })}
+            </div>
+
+            {/* Compact active stage name on mobile */}
+            <span className="border-l border-white/15 pl-2 font-mono text-[9px] font-bold uppercase tracking-wider text-[#FF5500] md:hidden whitespace-nowrap shrink-0">
+              {TIMELINE_STAGES[stageIdx]?.label ?? 'HERO'}
             </span>
+
+            {/* Replay Full Build Timeline */}
+            <button
+              type="button"
+              onClick={replay}
+              title="Replay the 12-agent build timeline from the start"
+              className="inline-flex h-7 items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2 font-mono text-[9px] font-bold uppercase tracking-wider text-zinc-200 transition-colors hover:border-[#FF5500] hover:text-[#FF5500] sm:px-2.5 sm:text-[10px] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5500]"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span className="hidden sm:inline">REPLAY</span>
+            </button>
+
+            {/* STOP / START Toggle */}
+            <button
+              type="button"
+              onClick={toggleEnabled}
+              className={`h-7 rounded-full px-2.5 font-mono text-[9px] font-bold uppercase tracking-wider transition-colors sm:px-3.5 sm:text-[10px] whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
+                enabled
+                  ? 'bg-[#FF5500] text-black hover:bg-[#FF6E26]'
+                  : 'border border-white/25 bg-white/10 text-white hover:border-[#FF5500]'
+              }`}
+            >
+              {enabled ? 'STOP' : 'START'}
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setEnabled((prev) => !prev)}
-            className={`rounded-full px-3 py-1 font-mono text-[10px] font-bold uppercase tracking-wider transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white ${
-              enabled
-                ? 'bg-[#FF5C00] text-white hover:bg-[#FF7324]'
-                : 'border border-white/20 bg-white/10 text-white hover:border-[#FF5C00]'
-            }`}
-          >
-            {enabled ? 'STOP' : 'START'}
-          </button>
+          {/* Synchronized hairline orange timeline progress bar */}
+          <div aria-hidden="true" className="h-[2px] w-full bg-white/10">
+            <div
+              style={{ transform: `scaleX(${scrollProgress.toFixed(4)})` }}
+              className="h-full w-full origin-left bg-[#FF5500] transition-transform duration-75 will-change-transform"
+            />
+          </div>
         </div>
       </div>
     </>

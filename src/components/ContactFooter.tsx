@@ -1,7 +1,7 @@
 import { ArrowUpRight, Check, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { PROFILE } from '../data/portfolioData';
-import { BlockBuilder, WordBuilder } from './CreationEffects';
+import { BlockBuilder, LineSweep, WordBuilder } from './CreationEffects';
 
 export function ContactFooter() {
   const [copied, setCopied] = useState(false);
@@ -17,35 +17,34 @@ export function ContactFooter() {
   };
 
   return (
-    <footer id="contact" className="bg-[#080808] pt-20 pb-24 lg:pt-28 lg:pb-28">
+    <footer id="contact" className="bg-[#060606] pt-16 pb-28 sm:pt-24 lg:pt-28 lg:pb-32">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
-          {/* Left: Huge LET'S WORK TOGETHER */}
+          {/* Left: Huge LET'S WORK TOGETHER. */}
           <div className="lg:col-span-5">
-            <div data-agent-target="contact-headline">
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#FF5C00]">
-                CONTACT
-              </p>
+            <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#FF5500] sm:text-[11px]">
+              CONTACT
+            </p>
 
-              <WordBuilder
-                as="h2"
-                wordDelayMs={95}
-                agentLabel="Layout"
-                agentColor="#FACC15"
-                className="mt-2 font-display text-6xl font-extrabold uppercase leading-[0.86] tracking-tight text-white sm:text-7xl lg:text-8xl"
-                lines={[
-                  { text: "LET'S WORK" },
-                  { text: 'TOGETHER.', className: 'text-[#FF5C00]' },
-                ]}
-              />
+            <WordBuilder
+              as="h2"
+              wordDelayMs={105}
+              agentId="typeset"
+              className="mt-2 font-display text-[clamp(3.25rem,11vw,5.6rem)] uppercase leading-[0.87] tracking-[-0.015em] text-white"
+              lines={[
+                { text: "LET'S WORK" },
+                { text: 'TOGETHER.', className: 'text-[#FF5500]' },
+              ]}
+            />
 
+            <div className="mt-5">
               <WordBuilder
                 as="p"
-                startDelayMs={220}
-                wordDelayMs={34}
-                agentLabel="Copy"
-                agentColor="#34D399"
-                className="mt-5 max-w-sm text-sm leading-relaxed text-zinc-400"
+                startDelayMs={240}
+                wordDelayMs={30}
+                agentId="copy"
+                showCaret={false}
+                className="max-w-sm text-[13px] leading-relaxed text-zinc-400 sm:text-sm"
                 lines={[
                   {
                     text: 'Open to software internships, AI collaborations, and 24-hour hackathon teams across Kochi and beyond.',
@@ -55,113 +54,112 @@ export function ContactFooter() {
             </div>
           </div>
 
-          {/* Middle: Clean Hairline Row Links matching 00:36–00:38 */}
-          <BlockBuilder
-            delayMs={80}
-            agentLabel="Tokens"
-            agentColor="#A78BFA"
-            className="lg:col-span-4"
-          >
-            <div
-              data-agent-target="contact-links"
-              className="divide-y divide-white/10 border-t border-b border-white/10"
-            >
-              <div className="flex items-center justify-between gap-3 py-4">
-                <div className="min-w-0">
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                    EMAIL
-                  </p>
-                  <a
-                    href={`mailto:${PROFILE.email}`}
-                    className="mt-0.5 block truncate text-sm font-medium text-white transition-colors hover:text-[#FF5C00]"
+          {/* Middle: Clean Hairline Row Links swept by Tokens agent */}
+          <BlockBuilder delayMs={100} agentId="tokens" className="lg:col-span-4">
+            <div className="divide-y divide-white/10 border-t border-b border-white/10">
+              <LineSweep delayMs={120} agentId="tokens">
+                <div className="flex items-center justify-between gap-3 py-4">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                      EMAIL
+                    </p>
+                    <a
+                      href={`mailto:${PROFILE.email}`}
+                      className="mt-0.5 block truncate text-sm font-medium text-white transition-colors hover:text-[#FF5500]"
+                    >
+                      {PROFILE.email}
+                    </a>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyEmail}
+                    aria-label="Copy email address"
+                    className="inline-flex h-9 shrink-0 items-center gap-1.5 border border-white/15 px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-300 transition-colors hover:border-[#FF5500] hover:text-[#FF5500]"
                   >
-                    {PROFILE.email}
-                  </a>
+                    {copied ? (
+                      <Check className="h-3.5 w-3.5 text-[#FF5500]" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    <span>{copied ? 'COPIED' : 'COPY'}</span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleCopyEmail}
-                  aria-label="Copy email address"
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 border border-white/15 px-3 font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-300 transition-colors hover:border-[#FF5C00] hover:text-[#FF5C00]"
+              </LineSweep>
+
+              <LineSweep delayMs={210} agentId="grid">
+                <a
+                  href={PROFILE.githubUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center justify-between gap-3 py-4 transition-colors hover:bg-white/[0.02]"
                 >
-                  {copied ? (
-                    <Check className="h-3.5 w-3.5 text-[#FF5C00]" />
-                  ) : (
-                    <Copy className="h-3.5 w-3.5" />
-                  )}
-                  <span>{copied ? 'COPIED' : 'COPY'}</span>
-                </button>
-              </div>
+                  <div>
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                      GITHUB
+                    </p>
+                    <p className="mt-0.5 text-sm font-medium text-white transition-colors group-hover:text-[#FF5500]">
+                      shansmohammedtharuvara-ship-it
+                    </p>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-[#FF5500]" />
+                </a>
+              </LineSweep>
 
-              <a
-                href={PROFILE.githubUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center justify-between gap-3 py-4 transition-colors hover:bg-white/[0.02]"
-              >
-                <div>
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                    GITHUB
-                  </p>
-                  <p className="mt-0.5 text-sm font-medium text-white transition-colors group-hover:text-[#FF5C00]">
-                    shansmohammedtharuvara-ship-it
-                  </p>
-                </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-[#FF5C00]" />
-              </a>
+              <LineSweep delayMs={300} agentId="audit">
+                <a
+                  href={PROFILE.linkedinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center justify-between gap-3 py-4 transition-colors hover:bg-white/[0.02]"
+                >
+                  <div>
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                      LINKEDIN
+                    </p>
+                    <p className="mt-0.5 text-sm font-medium text-white transition-colors group-hover:text-[#FF5500]">
+                      shans-mohammed-tharuvara
+                    </p>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-[#FF5500]" />
+                </a>
+              </LineSweep>
 
-              <a
-                href={PROFILE.linkedinUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center justify-between gap-3 py-4 transition-colors hover:bg-white/[0.02]"
-              >
-                <div>
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                    LINKEDIN
-                  </p>
-                  <p className="mt-0.5 text-sm font-medium text-white transition-colors group-hover:text-[#FF5C00]">
-                    shans-mohammed-tharuvara
-                  </p>
-                </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-[#FF5C00]" />
-              </a>
-
-              <a
-                href={PROFILE.instagramUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center justify-between gap-3 py-4 transition-colors hover:bg-white/[0.02]"
-              >
-                <div>
-                  <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                    INSTAGRAM
-                  </p>
-                  <p className="mt-0.5 text-sm font-medium text-white transition-colors group-hover:text-[#FF5C00]">
-                    {PROFILE.instagramHandle}
-                  </p>
-                </div>
-                <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-[#FF5C00]" />
-              </a>
+              <LineSweep delayMs={390} agentId="portrait">
+                <a
+                  href={PROFILE.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center justify-between gap-3 py-4 transition-colors hover:bg-white/[0.02]"
+                >
+                  <div>
+                    <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                      INSTAGRAM
+                    </p>
+                    <p className="mt-0.5 text-sm font-medium text-white transition-colors group-hover:text-[#FF5500]">
+                      {PROFILE.instagramHandle}
+                    </p>
+                  </div>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-zinc-400 transition-colors group-hover:text-[#FF5500]" />
+                </a>
+              </LineSweep>
             </div>
           </BlockBuilder>
 
-          {/* Right: Closing Tagline Punchline matching 00:36–00:38 */}
+          {/* Right: Closing Punchline matching video 00:36–00:38 */}
           <div className="lg:col-span-3 lg:text-right">
-            <div data-agent-target="contact-punchline" className="inline-block lg:text-right">
+            <div className="inline-block lg:text-right">
               <WordBuilder
                 as="p"
-                startDelayMs={180}
-                wordDelayMs={95}
-                agentLabel="Ship"
-                agentColor="#FF5C00"
-                className="font-display text-5xl font-extrabold uppercase leading-[0.88] tracking-tight text-white sm:text-6xl"
+                startDelayMs={220}
+                wordDelayMs={105}
+                agentId="ship"
+                className="font-display text-[clamp(3rem,10vw,4.5rem)] uppercase leading-[0.88] tracking-[-0.015em] text-white"
                 lines={[
                   { text: 'SHIP IT' },
-                  { text: 'FOR REAL.', className: 'text-[#FF5C00]' },
+                  { text: 'FOR REAL.', className: 'text-[#FF5500]' },
                 ]}
               />
-              <p className="mt-4 font-mono text-xs uppercase tracking-widest text-zinc-500">
+              <p className="mt-4 font-mono text-[11px] uppercase tracking-widest text-zinc-500">
                 JAIN SCHOOL OF FUTURE TECH
               </p>
             </div>
