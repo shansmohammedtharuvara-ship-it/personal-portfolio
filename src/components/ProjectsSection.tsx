@@ -83,13 +83,19 @@ const WORK_CARDS: WorkBentoItem[] = [
     summary:
       'AI tools, prompt architectures, and automation experiments built rapidly and shared in public.',
     bullets: [
+      'Completed Generative AI Mastermind certification by Outskill (Vaibhav Sisinty)',
       'Structured prompt engineering and lightweight AI-assisted web utilities',
       'Automation workflows that turn raw ideas into functional interfaces fast',
-      'Continuous shipping cadence built in public for real feedback',
     ],
-    stack: ['AI Tools', 'Prompts', 'Automation', 'Web'],
+    stack: ['Gen AI Mastermind', 'AI Tools', 'Prompts', 'Web'],
+    proofLinks: [
+      {
+        label: 'Certificate',
+        url: '/assets/aistudio/Shans_Mohammed_Certificate_55c01a12.pdf',
+      },
+    ],
     details:
-      'Ongoing collection of practical AI experiments, prompt workflows, and developer productivity utilities built at JSOFT.',
+      'Ongoing collection of practical AI experiments, prompt workflows, and developer productivity utilities built at JSOFT — backed by Outskill’s Generative AI Mastermind Certificate of Completion.',
     location: 'JSOFT Kochi',
     year: '2026',
     cardAgent: 'tokens',
@@ -102,25 +108,25 @@ const WORK_CARDS: WorkBentoItem[] = [
     title: 'ATHLETICS & GODHA',
     category: 'Track · Road · Campus',
     summary:
-      'Sub-district track medalist, Gandhi Jayanti Marathon finisher, and multi-sport competitor.',
+      'Individual Champion of Kondotty Sub-District & EMEA HSS, multi-event track winner, and GODHA 2026 athlete.',
     bullets: [
-      '2nd Place 3000M & 3rd Place 1500M — Kondotty Sub District School Games',
-      'Competed in Football, Basketball, Volleyball, Badminton & Table Tennis at GODHA 2026',
-      'Finisher — Gandhi Jayanti Marathon 2026 with JAIN NSS Kochi',
+      'Individual Champion — Kondotty Sub-District & EMEA Higher Secondary School',
+      '1st Place 800M, 1500M & 5000M — ATHLE MAX 2024; 2nd (3000M) & 3rd (1500M) Kondotty Sub-District',
+      'GODHA 2026 Football, Basketball, Volleyball, Badminton & Table Tennis + Gandhi Jayanti Marathon',
     ],
-    stack: ['Football', 'Basketball', 'Volleyball', 'Badminton', 'Table Tennis', 'Marathon'],
+    stack: ['Individual Champion', '5000M', '3000M', 'Football', 'GODHA 2026'],
     proofLinks: [
+      {
+        label: 'Certificates',
+        url: '/assets/aistudio/certificates_of_athletics_99c32838.pdf',
+      },
       {
         label: 'Football',
         url: 'https://www.linkedin.com/posts/shans-mohammed-tharuvara-617b2539a_godha2026-footballdiaries-annualsportsandgames-activity-7523475382709157888-4yuf',
       },
-      {
-        label: 'Marathon',
-        url: 'https://www.linkedin.com/posts/jain-university-kochi_jainkochi-jainnss-gandhijayanti2026-ugcPost-7512758434262327296-655S',
-      },
     ],
     details:
-      'Competitive distance running and university athletics across football, basketball, volleyball, badminton, and table tennis shaping endurance and teamwork.',
+      'Individual Champion of both Kondotty Sub-District and EMEA Higher Secondary School, 1st Place winner across 800M/1500M/5000M (ATHLE MAX 2024), Kondotty Sub-District podium finisher, and university multi-sport athlete.',
     location: 'Kochi & Kondotty',
     year: '2024–2026',
     cardAgent: 'speed',

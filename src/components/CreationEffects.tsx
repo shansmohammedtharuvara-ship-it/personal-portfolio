@@ -39,6 +39,7 @@ export function WordBuilder({
   const containerRef = useRef<HTMLDivElement>(null);
   const unitRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const snapDoneRef = useRef(false);
+  const hasRevealedOnceRef = useRef(false);
   const [started, setStarted] = useState(false);
   const [revealedCount, setRevealedCount] = useState(0);
   const [isBuilding, setIsBuilding] = useState(false);
@@ -64,13 +65,33 @@ export function WordBuilder({
     [tokenizedLines]
   );
 
-  // Reset when user hits Replay or reveal immediately when agents are stopped
+  // Track explicit Replay resets separately from pause/resume toggles
+  const lastRunIdRef = useRef(runId);
+
+  // Reset ONLY on explicit replay (runId changed); never blank out already-read sections on scroll-up or resume
   useEffect(() => {
+    const isReplay = lastRunIdRef.current !== runId;
+    if (isReplay) {
+      lastRunIdRef.current = runId;
+      hasRevealedOnceRef.current = false;
+      snapDoneRef.current = false;
+    }
+
     if (!enabled) {
+      hasRevealedOnceRef.current = true;
+      snapDoneRef.current = true;
       setStarted(true);
       setRevealedCount(totalUnits);
       setIsBuilding(false);
       agentBus.releaseAgent(agentId, ownerToken);
+      return;
+    }
+
+    // If this block was already revealed earlier in this session, keep it visible structurally (no blank flash!)
+    if (hasRevealedOnceRef.current && !isReplay) {
+      setStarted(true);
+      setRevealedCount(totalUnits);
+      setIsBuilding(false);
       return;
     }
 
@@ -80,16 +101,34 @@ export function WordBuilder({
     setIsBuilding(false);
 
     let startTimer: number | undefined;
+    const node = containerRef.current;
 
     if (immediate) {
+      // If user is already scrolled down past the hero (not a replay), show immediately
+      if (!isReplay && typeof window !== 'undefined' && window.scrollY > 180) {
+        hasRevealedOnceRef.current = true;
+        snapDoneRef.current = true;
+        setStarted(true);
+        setRevealedCount(totalUnits);
+        return;
+      }
       startTimer = window.setTimeout(() => setStarted(true), startDelayMs);
       return () => {
         if (startTimer) window.clearTimeout(startTimer);
       };
     }
 
-    const node = containerRef.current;
     if (!node) return;
+
+    // Check right on mount: if element is already above the current viewport, lock it visible immediately
+    const initialRect = node.getBoundingClientRect();
+    if (initialRect.bottom < 0) {
+      hasRevealedOnceRef.current = true;
+      snapDoneRef.current = true;
+      setStarted(true);
+      setRevealedCount(totalUnits);
+      return;
+    }
 
     let done = false;
     const observer = new IntersectionObserver(
@@ -98,14 +137,14 @@ export function WordBuilder({
           if (entry.isIntersecting) {
             done = true;
             const r = entry.boundingClientRect;
-            // If user flicked rapidly straight past or onto this line, start immediately
+            // If user scrolled rapidly straight past or onto this line, start immediately
             const delay = r.top < 0 ? 0 : startDelayMs;
             startTimer = window.setTimeout(() => setStarted(true), delay);
             observer.unobserve(entry.target);
           }
         }
       },
-      { threshold: 0.01, rootMargin: '120px 0px 140px 0px' }
+      { threshold: 0.01, rootMargin: '160px 0px 180px 0px' }
     );
 
     observer.observe(node);
@@ -113,17 +152,13 @@ export function WordBuilder({
     const unsubReveal = agentBus.subscribeRevealCheck(() => {
       if (done) return;
       const r = node.getBoundingClientRect();
-      if (r.top < window.innerHeight * 1.05) {
+      if (r.top < window.innerHeight * 1.1) {
         done = true;
         observer.unobserve(node);
-        if (r.bottom < 0) {
-          // Completely scrolled past: show full text instantly with zero lag
-          snapDoneRef.current = true;
-          setStarted(true);
-          setRevealedCount(totalUnits);
-        } else {
-          setStarted(true);
-        }
+        hasRevealedOnceRef.current = true;
+        snapDoneRef.current = true;
+        setStarted(true);
+        setRevealedCount(totalUnits);
       }
     });
 
@@ -139,6 +174,7 @@ export function WordBuilder({
     if (!started || !enabled) return;
 
     if (snapDoneRef.current) {
+      hasRevealedOnceRef.current = true;
       setRevealedCount(totalUnits);
       setIsBuilding(false);
       return;
@@ -164,19 +200,18 @@ export function WordBuilder({
       });
     };
 
-    // Bring agent smoothly to start of the box before typing begins
     requestAnimationFrame(() => dispatchUnitPos(0));
 
     const interval = window.setInterval(() => {
       current += 1;
       setRevealedCount(current);
-      // Throttle cursor DOM measurement on char mode so layout isn't forced every 40ms
       if (mode === 'word' || current === 1 || current === totalUnits || current % 2 === 0) {
         dispatchUnitPos(current - 1);
       }
 
       if (current >= totalUnits) {
         window.clearInterval(interval);
+        hasRevealedOnceRef.current = true;
         doneTimer = window.setTimeout(() => {
           setIsBuilding(false);
           agentBus.releaseAgent(agentId, ownerToken);
@@ -192,9 +227,14 @@ export function WordBuilder({
   }, [started, enabled, totalUnits, wordDelayMs, mode, agentId, ownerToken]);
 
   let runningIdx = 0;
+  // Use full-width block wrapper for paragraph/word mode so CSS grid columns wrap cleanly with zero overflow
+  const wrapperClass =
+    mode === 'word'
+      ? 'relative block w-full min-w-0 max-w-full align-top'
+      : 'relative inline-block max-w-full align-top';
 
   return (
-    <div ref={containerRef} className="relative inline-block max-w-full align-top">
+    <div ref={containerRef} className={wrapperClass}>
       {/* Crisp blueprint selection frame active while this agent draws/types */}
       {showFrame && enabled && (
         <div
@@ -216,10 +256,9 @@ export function WordBuilder({
         </div>
       )}
 
-      <Tag className={className}>
+      <Tag className={`min-w-0 max-w-full break-words ${className}`}>
         {tokenizedLines.map((line, lineIdx) => {
           if (mode === 'char') {
-            // Group characters into words so mobile wrapping breaks cleanly between words
             const segments: { chars: string[]; isSpace: boolean }[] = [];
             for (const ch of line.tokens) {
               const isSpace = ch === ' ';
@@ -295,7 +334,7 @@ export function WordBuilder({
           }
 
           return (
-            <span key={lineIdx} className={`block ${line.className}`}>
+            <span key={lineIdx} className={`block whitespace-normal ${line.className}`}>
               {line.tokens.map((tok, tIdx) => {
                 const idx = runningIdx++;
                 const isVisible = !enabled || idx < revealedCount;
@@ -319,7 +358,7 @@ export function WordBuilder({
                         className="animate-agent-caret ml-[1px] inline-block h-[0.78em] w-[2px] translate-y-[0.06em] bg-[#FF5500] align-baseline sm:w-[3px]"
                       />
                     )}
-                    {tIdx < line.tokens.length - 1 ? '\u00A0' : ''}
+                    {tIdx < line.tokens.length - 1 ? ' ' : ''}
                   </span>
                 );
               })}
@@ -351,14 +390,29 @@ export function BlockBuilder({
   const ownerToken = useId();
 
   const ref = useRef<HTMLDivElement>(null);
+  const hasRevealedRef = useRef(false);
+  const lastRunIdRef = useRef(runId);
   const [visible, setVisible] = useState(false);
   const [wiring, setWiring] = useState(false);
 
   useEffect(() => {
+    const isReplay = lastRunIdRef.current !== runId;
+    if (isReplay) {
+      lastRunIdRef.current = runId;
+      hasRevealedRef.current = false;
+    }
+
     if (!enabled) {
+      hasRevealedRef.current = true;
       setVisible(true);
       setWiring(false);
       agentBus.releaseAgent(agentId, ownerToken);
+      return;
+    }
+
+    if (hasRevealedRef.current && !isReplay) {
+      setVisible(true);
+      setWiring(false);
       return;
     }
 
@@ -370,6 +424,7 @@ export function BlockBuilder({
 
     const triggerBuild = () => {
       startTimer = window.setTimeout(() => {
+        hasRevealedRef.current = true;
         setVisible(true);
         setWiring(true);
         const node = ref.current;
@@ -393,6 +448,11 @@ export function BlockBuilder({
     };
 
     if (immediate) {
+      if (!isReplay && typeof window !== 'undefined' && window.scrollY > 180) {
+        hasRevealedRef.current = true;
+        setVisible(true);
+        return;
+      }
       triggerBuild();
       return () => {
         if (startTimer) window.clearTimeout(startTimer);
@@ -403,6 +463,12 @@ export function BlockBuilder({
 
     const node = ref.current;
     if (!node) return;
+
+    if (node.getBoundingClientRect().bottom < 0) {
+      hasRevealedRef.current = true;
+      setVisible(true);
+      return;
+    }
 
     let done = false;
     const observer = new IntersectionObserver(
@@ -415,7 +481,7 @@ export function BlockBuilder({
           }
         }
       },
-      { threshold: 0.01, rootMargin: '120px 0px 160px 0px' }
+      { threshold: 0.01, rootMargin: '160px 0px 180px 0px' }
     );
 
     observer.observe(node);
@@ -425,11 +491,9 @@ export function BlockBuilder({
       const r = node.getBoundingClientRect();
       if (r.top < window.innerHeight * 1.1) {
         done = true;
+        hasRevealedRef.current = true;
         observer.unobserve(node);
         setVisible(true);
-        if (r.bottom >= 0) {
-          triggerBuild();
-        }
       }
     });
 
@@ -497,14 +561,29 @@ export function LineSweep({
   const agent = AGENT_BY_ID[agentId];
   const ownerToken = useId();
   const ref = useRef<HTMLDivElement>(null);
+  const hasRevealedRef = useRef(false);
+  const lastRunIdRef = useRef(runId);
   const [shown, setShown] = useState(false);
   const [scanning, setScanning] = useState(false);
 
   useEffect(() => {
+    const isReplay = lastRunIdRef.current !== runId;
+    if (isReplay) {
+      lastRunIdRef.current = runId;
+      hasRevealedRef.current = false;
+    }
+
     if (!enabled) {
+      hasRevealedRef.current = true;
       setShown(true);
       setScanning(false);
       agentBus.releaseAgent(agentId, ownerToken);
+      return;
+    }
+
+    if (hasRevealedRef.current && !isReplay) {
+      setShown(true);
+      setScanning(false);
       return;
     }
 
@@ -516,6 +595,12 @@ export function LineSweep({
     const node = ref.current;
     if (!node) return;
 
+    if (node.getBoundingClientRect().bottom < 0) {
+      hasRevealedRef.current = true;
+      setShown(true);
+      return;
+    }
+
     let done = false;
     const observer = new IntersectionObserver(
       (entries) => {
@@ -523,6 +608,7 @@ export function LineSweep({
           if (entry.isIntersecting) {
             done = true;
             t1 = window.setTimeout(() => {
+              hasRevealedRef.current = true;
               setShown(true);
               setScanning(true);
               const r = node.getBoundingClientRect();
@@ -544,7 +630,7 @@ export function LineSweep({
           }
         }
       },
-      { threshold: 0.01, rootMargin: '120px 0px 140px 0px' }
+      { threshold: 0.01, rootMargin: '160px 0px 180px 0px' }
     );
 
     observer.observe(node);
@@ -552,8 +638,9 @@ export function LineSweep({
     const unsubReveal = agentBus.subscribeRevealCheck(() => {
       if (done) return;
       const r = node.getBoundingClientRect();
-      if (r.top < window.innerHeight * 1.08) {
+      if (r.top < window.innerHeight * 1.1) {
         done = true;
+        hasRevealedRef.current = true;
         observer.unobserve(node);
         setShown(true);
       }

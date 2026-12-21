@@ -34,17 +34,25 @@ export interface AchievementItem {
   year: string;
   event: string;
   result: string;
-  category: 'Track' | 'Marathon';
+  category: 'Track' | 'Marathon' | 'Certification';
   meta: string;
   proofLinks?: ProofLink[];
 }
 
 export interface VerifiedPostItem {
   id: string;
-  category: 'Hackathon' | 'Football' | 'Basketball & Volleyball' | 'Badminton & Table Tennis' | 'Marathon';
+  category:
+    | 'Certification'
+    | 'Athletics Certificate'
+    | 'Hackathon'
+    | 'Football'
+    | 'Basketball & Volleyball'
+    | 'Badminton & Table Tennis'
+    | 'Marathon';
   title: string;
   author: string;
   url: string;
+  ctaLabel?: string;
 }
 
 export interface SkillItem {
@@ -85,6 +93,22 @@ export const PROFILE = {
 };
 
 export const LINKEDIN_PROOFS: VerifiedPostItem[] = [
+  {
+    id: 'cert-outskill-genai',
+    category: 'Certification',
+    title: 'Generative AI Mastermind — Certificate of Completion',
+    author: 'Outskill · Vaibhav Sisinty',
+    url: '/assets/aistudio/Shans_Mohammed_Certificate_55c01a12.pdf',
+    ctaLabel: 'OPEN PDF',
+  },
+  {
+    id: 'cert-athletics-pdf',
+    category: 'Athletics Certificate',
+    title: 'Official Athletics Certificates Bundle (5 Pages)',
+    author: 'SDSGA Kondotty & ATHLE MAX 2024',
+    url: '/assets/aistudio/certificates_of_athletics_99c32838.pdf',
+    ctaLabel: 'OPEN PDF',
+  },
   {
     id: 'proof-anavandi-karthik',
     category: 'Hackathon',
@@ -210,13 +234,64 @@ export const CAMPUS_LIFE: CampusItem[] = [
 
 export const ACHIEVEMENTS: AchievementItem[] = [
   {
+    id: 'outskill-genai-mastermind',
+    meet: 'Outskill — Generative AI Mastermind',
+    year: '2026',
+    event: 'Generative AI Mastermind',
+    result: 'Certificate of Completion',
+    category: 'Certification',
+    meta: 'Signed by Vaibhav Sisinty, Founder, Outskill',
+    proofLinks: [
+      {
+        label: 'Certificate PDF',
+        url: '/assets/aistudio/Shans_Mohammed_Certificate_55c01a12.pdf',
+      },
+    ],
+  },
+  {
+    id: 'kondotty-individual-champion',
+    meet: 'Kondotty Sub-District School Games',
+    year: '2024–25',
+    event: 'Overall Individual Championship',
+    result: 'Individual Champion',
+    category: 'Track',
+    meta: 'Individual Champion — Kondotty Sub-District',
+    proofLinks: [
+      {
+        label: 'Certificate PDF',
+        url: '/assets/aistudio/certificates_of_athletics_99c32838.pdf',
+      },
+    ],
+  },
+  {
+    id: 'emea-school-individual-champion',
+    meet: 'EMEA Higher Secondary School, Kondotty',
+    year: '2024–25',
+    event: 'Annual Sports Meet — Overall Championship',
+    result: 'Individual Champion',
+    category: 'Track',
+    meta: 'School Individual Champion · Green House · Class C2-C',
+    proofLinks: [
+      {
+        label: 'Certificate PDF',
+        url: '/assets/aistudio/certificates_of_athletics_99c32838.pdf',
+      },
+    ],
+  },
+  {
     id: 'kondotty-3000m',
     meet: 'Kondotty Sub District School Games 2024–25',
     year: '2024–25',
     event: '3000M Senior Boys',
     result: '2nd Place (Second)',
     category: 'Track',
-    meta: 'Sub District Athletics · Senior Boys',
+    meta: '16 Oct 2024 · EMEA HSS Kondotty · Class 12',
+    proofLinks: [
+      {
+        label: 'Certificate PDF',
+        url: '/assets/aistudio/certificates_of_athletics_99c32838.pdf',
+      },
+    ],
   },
   {
     id: 'kondotty-1500m',
@@ -225,25 +300,58 @@ export const ACHIEVEMENTS: AchievementItem[] = [
     event: '1500M Senior Boys',
     result: '3rd Place (Third)',
     category: 'Track',
-    meta: 'Sub District Athletics · Senior Boys',
+    meta: '16 Oct 2024 · EMEA HSS Kondotty · Class 12',
+    proofLinks: [
+      {
+        label: 'Certificate PDF',
+        url: '/assets/aistudio/certificates_of_athletics_99c32838.pdf',
+      },
+    ],
   },
   {
-    id: 'athle-max-800m',
-    meet: 'EMEA HSS Kondotty — ATHLE MAX 2024 Annual Sports Meet',
-    year: '2024',
-    event: '800M Race Senior Boys',
-    result: 'Position Holder',
+    id: 'athle-max-5000m',
+    meet: 'EMEA HSS Kondotty — ATHLE MAX 2024',
+    year: '2024–25',
+    event: '5000M Race Senior Boys',
+    result: '1st Place (First)',
     category: 'Track',
-    meta: 'Green House · Class C2-C',
+    meta: 'Green House · Class C2-C · Annual Sports Meet',
+    proofLinks: [
+      {
+        label: 'Certificate PDF',
+        url: '/assets/aistudio/certificates_of_athletics_99c32838.pdf',
+      },
+    ],
   },
   {
     id: 'athle-max-1500m',
     meet: 'EMEA HSS Kondotty — ATHLE MAX 2024',
-    year: '2024',
+    year: '2024–25',
     event: '1500M Race Boys (Senior)',
-    result: 'Position Holder',
+    result: '1st Place (First)',
     category: 'Track',
-    meta: 'Annual Sports Meet · Senior Boys',
+    meta: 'Green House · Class C2-C · Annual Sports Meet',
+    proofLinks: [
+      {
+        label: 'Certificate PDF',
+        url: '/assets/aistudio/certificates_of_athletics_99c32838.pdf',
+      },
+    ],
+  },
+  {
+    id: 'athle-max-800m',
+    meet: 'EMEA HSS Kondotty — ATHLE MAX 2024',
+    year: '2024–25',
+    event: '800M Race Senior Boys',
+    result: '1st Place (First)',
+    category: 'Track',
+    meta: 'Green House · Class C2-C · Annual Sports Meet',
+    proofLinks: [
+      {
+        label: 'Certificate PDF',
+        url: '/assets/aistudio/certificates_of_athletics_99c32838.pdf',
+      },
+    ],
   },
   {
     id: 'gandhi-jayanti-marathon',

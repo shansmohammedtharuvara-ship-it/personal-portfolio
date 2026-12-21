@@ -24,8 +24,9 @@ const TRACK_RECORDS = [
 const ABOUT_STACK_ROWS = [
   { label: 'WEB', value: 'JavaScript · Web Apps · Responsive UI · GitHub' },
   { label: 'AI', value: 'Prompt Workflows · AI Tools · Automation' },
+  { label: 'CERTIFIED', value: 'Generative AI Mastermind — Outskill (Vaibhav Sisinty)' },
   { label: 'HACKATHONS', value: 'Anavandi 2026 (24h Kochi–Munnar · Public Welfare)' },
-  { label: 'ATHLETICS', value: '800M · 1500M · 3000M · Road Marathon Runner' },
+  { label: 'ATHLETICS', value: 'Individual Champion — Kondotty Sub-District & EMEA HSS · 800M, 1500M, 3000M, 5000M & Marathon' },
   { label: 'CAMPUS', value: 'GODHA 2026 (Football, Basketball, Volleyball, Badminton, Table Tennis)' },
   { label: 'SERVICE', value: 'JAIN NSS Kochi · Gandhi Jayanti Marathon 2026' },
 ];
@@ -97,7 +98,7 @@ export function CampusAndAthleticsSection() {
                   className="max-w-sm text-[13px] leading-relaxed text-zinc-400 sm:text-sm"
                   lines={[
                     {
-                      text: 'Competitive track medalist, multi-sport GODHA 2026 competitor, and marathon finisher bringing long-distance grit to 24-hour builds.',
+                      text: 'Individual Champion of Kondotty Sub-District & EMEA Higher Secondary School, 800M–5000M track winner, Outskill Generative AI Mastermind graduate, and GODHA 2026 athlete.',
                     },
                   ]}
                 />
@@ -155,7 +156,7 @@ export function CampusAndAthleticsSection() {
             <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
               <div>
                 <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.22em] text-[#FF5500] sm:text-[11px]">
-                  VERIFIED PUBLICATIONS &amp; UNIVERSITY POSTS
+                  VERIFIED CERTIFICATES, PUBLICATIONS &amp; UNIVERSITY POSTS
                 </p>
                 <WordBuilder
                   as="h3"
@@ -163,11 +164,11 @@ export function CampusAndAthleticsSection() {
                   wordDelayMs={28}
                   agentId="audit"
                   className="mt-1.5 font-display text-[clamp(1.75rem,5vw,2.6rem)] uppercase leading-tight tracking-tight text-white"
-                  lines={[{ text: 'HACKATHON & SPORTS PROOF ON LINKEDIN' }]}
+                  lines={[{ text: 'CERTIFICATES, HACKATHON & SPORTS PROOF' }]}
                 />
               </div>
               <p className="font-mono text-[11px] uppercase tracking-wider text-zinc-500">
-                06 VERIFIED POSTS
+                08 VERIFIED RECORDS
               </p>
             </div>
 
@@ -196,7 +197,7 @@ export function CampusAndAthleticsSection() {
                     <div className="mt-5 flex items-center justify-between gap-2 border-t border-white/10 pt-3 font-mono text-[10px] text-zinc-400 sm:text-[11px]">
                       <span className="truncate">{post.author}</span>
                       <span className="inline-flex shrink-0 items-center gap-1 font-bold text-white transition-colors group-hover:text-[#FF5500]">
-                        <span>OPEN POST</span>
+                        <span>{post.ctaLabel ?? 'OPEN POST'}</span>
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </span>
                     </div>
@@ -230,32 +231,36 @@ export function CampusAndAthleticsSection() {
 
           {/* 2-Column Intro Prose typed in parallel by Copy and Tokens agents */}
           <div className="mt-8 grid grid-cols-1 gap-6 border-b border-white/10 pb-12 text-[13px] leading-relaxed text-zinc-300 md:grid-cols-2 md:gap-10 sm:text-[15px]">
-            <WordBuilder
-              as="p"
-              mode="word"
-              startDelayMs={120}
-              wordDelayMs={28}
-              agentId="copy"
-              showCaret={false}
-              lines={[
-                {
-                  text: "I'm Shans Mohammed Tharuvara, a student at JAIN University Kochi — JAIN School of Future Tech (JSOFT). I build web applications, personal task managers, and practical AI prompt tools designed for speed and real-world use.",
-                },
-              ]}
-            />
-            <WordBuilder
-              as="p"
-              mode="word"
-              startDelayMs={180}
-              wordDelayMs={28}
-              agentId="tokens"
-              showCaret={false}
-              lines={[
-                {
-                  text: "Before and alongside software, I'm a distance runner — competing in 800M, 1500M, 3000M track races, representing green house and sub-district squads, playing football, basketball, volleyball, badminton, and table tennis at GODHA 2026, and finishing road marathons with JAIN NSS.",
-                },
-              ]}
-            />
+            <div className="min-w-0">
+              <WordBuilder
+                as="p"
+                mode="word"
+                startDelayMs={120}
+                wordDelayMs={28}
+                agentId="copy"
+                showCaret={false}
+                lines={[
+                  {
+                    text: "I'm Shans Mohammed Tharuvara, a student at JAIN University Kochi — JAIN School of Future Tech (JSOFT). I build web applications, personal task managers, and practical AI prompt tools designed for speed and real-world use, backed by Outskill's Generative AI Mastermind certification.",
+                  },
+                ]}
+              />
+            </div>
+            <div className="min-w-0">
+              <WordBuilder
+                as="p"
+                mode="word"
+                startDelayMs={180}
+                wordDelayMs={28}
+                agentId="tokens"
+                showCaret={false}
+                lines={[
+                  {
+                    text: "Before and alongside software, I'm a distance runner and Individual Champion of both Kondotty Sub-District and EMEA Higher Secondary School — winning 1st Place in 800M, 1500M, and 5000M at ATHLE MAX 2024, placing at Kondotty Sub-District, playing football, basketball, volleyball, badminton, and table tennis at GODHA 2026, and finishing road marathons with JAIN NSS.",
+                  },
+                ]}
+              />
+            </div>
           </div>
 
           {/* 3-Column Bottom Grid matching video 00:31–00:35 */}
